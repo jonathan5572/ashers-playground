@@ -1,0 +1,72 @@
+:root {
+  --bg: #fbf3e4;
+  --ink: #4a3f35;
+  --soft: #efe3cc;
+  --shadow: 0 6px 0 rgba(74, 63, 53, 0.14);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+  font-family: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  overscroll-behavior: none; touch-action: none;
+}
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+#app { position: fixed; inset: 0; }
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
+.fx-dot { position: absolute; border-radius: 50%; }
+
+/* top bar */
+.topbar {
+  position: absolute; z-index: 20; left: 0; right: 0; top: 0;
+  padding: calc(var(--safe-t) + 12px) calc(var(--safe-r) + 14px) 0 calc(var(--safe-l) + 14px);
+  display: flex; justify-content: space-between; pointer-events: none;
+}
+.round-btn {
+  pointer-events: auto; width: 64px; height: 64px; border-radius: 50%; background: #fff;
+  box-shadow: var(--shadow); display: grid; place-items: center; transition: transform .12s;
+}
+.round-btn:active { transform: scale(.9); }
+.round-btn svg { width: 34px; height: 34px; fill: var(--ink); color: var(--ink); }
+.mute-btn { width: 52px; height: 52px; opacity: .85; }
+.mute-btn svg { width: 28px; height: 28px; }
+.mute-btn.off { background: var(--soft); }
+
+/* home */
+.home { display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 20% 15%, #fff8ec 0, transparent 40%), radial-gradient(circle at 85% 90%, #f5e6c9 0, transparent 45%), var(--bg); }
+.home-grid {
+  display: grid; gap: clamp(14px, 2.6vmin, 28px);
+  grid-template-columns: repeat(3, 1fr);
+  padding: calc(var(--safe-t) + 80px) 20px calc(var(--safe-b) + 20px);
+  width: min(100%, 132vmin); max-height: 100%;
+}
+@media (orientation: landscape) { .home-grid { grid-template-columns: repeat(5, 1fr); padding-top: calc(var(--safe-t) + 70px); } }
+.tile {
+  aspect-ratio: 1; border-radius: 32%; background: var(--c); box-shadow: 0 8px 0 rgba(0,0,0,.13), inset 0 -10px 0 rgba(0,0,0,.07);
+  display: grid; place-items: center; animation: pop-in .45s cubic-bezier(.3,1.5,.5,1) both; transition: transform .12s;
+}
+.tile:active { transform: scale(.92) translateY(4px); }
+.tile-icon { font-size: clamp(40px, 9vmin, 96px); filter: drop-shadow(0 3px 0 rgba(0,0,0,.12)); }
+@keyframes pop-in { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* game stage */
+.game { background: var(--bg); }
+.stage { position: absolute; inset: 0; overflow: hidden; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.dragging { z-index: 30; position: relative; transition: none !important; }
+
+/* stickers */
+.sticker-earned { position: absolute; left: 50%; top: 45%; font-size: 30vmin; filter: drop-shadow(0 10px 0 rgba(0,0,0,.12)); }
+.stickerbook { display: flex; flex-direction: column; background: #f3e6cc; }
+.sb-page { position: relative; flex: 1; margin: calc(var(--safe-t) + 88px) 20px 12px; background: #fffaf0; border-radius: 28px; box-shadow: inset 0 0 0 6px #fff, var(--shadow); overflow: hidden; }
+.sb-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20vmin; opacity: .25; }
+.sb-placed { position: absolute; font-size: clamp(48px, 9vmin, 90px); transform: translate(-50%,-50%) rotate(var(--r)); }
+.sb-tray { display: flex; gap: 10px; overflow-x: auto; touch-action: pan-x; padding: 6px 20px calc(var(--safe-b) + 16px); }
+.sb-slot { flex: 0 0 auto; width: 84px; height: 84px; border-radius: 22px; background: #fff; display: grid; place-items: center; font-size: 52px; box-shadow: var(--shadow); }
+.sb-slot.locked { filter: grayscale(1) brightness(0); opacity: .1; }
+.sb-item { touch-action: none; }
