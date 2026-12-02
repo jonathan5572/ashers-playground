@@ -16,13 +16,13 @@ const SHOES = ['sneakers', 'boots', 'bare', 'flippers'] as const;
 const HAT = ['none', 'cap', 'crown', 'party', 'flower', 'beanie', 'chef', 'bunny'] as const;
 const EXTRA = ['none', 'glasses', 'shades', 'mustache', 'bowtie', 'cape', 'freckles'] as const;
 
-type Person = {
+export type Person = {
   skin: string; hair: typeof HAIR[number]; hairC: string; eyes: typeof EYES[number]; mouth: typeof MOUTH[number];
   top: typeof TOP[number]; topC: string; bottom: typeof BOTTOM[number]; bottomC: string;
   shoes: typeof SHOES[number]; shoesC: string; hat: typeof HAT[number]; hatC: string; extra: typeof EXTRA[number];
 };
 
-function randomPerson(): Person {
+export function randomPerson(): Person {
   return {
     skin: pick(SKIN), hair: pick(HAIR), hairC: pick(HAIRC), eyes: pick(EYES), mouth: pick(MOUTH),
     top: pick(TOP), topC: pick(CLOTH), bottom: pick(BOTTOM), bottomC: pick(CLOTH), shoes: pick(SHOES), shoesC: pick(CLOTH),
@@ -219,6 +219,9 @@ const css = `
 `;
 
 const SAVE_KEY = 'ap-people';
+export function loadFriends(): Person[] {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch { return []; }
+}
 const HELLOS = ['Hi!', 'Hello!', 'Hooray!', 'Yay!', 'Hi there!', 'Wheee!'];
 
 export const people: Game = {

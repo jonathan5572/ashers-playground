@@ -16,8 +16,12 @@ import { memory } from './games/memory';
 import { pattern } from './games/pattern';
 import { letters } from './games/letters';
 import { sizes } from './games/sizes';
+import { sand } from './games/sand';
+import { move } from './games/move';
+import { machines } from './games/machines';
+import { puzzles } from './games/puzzles';
 
-const GAMES: Game[] = [train, people, bubbles, colorSort, counting, shapes, draw, music, plane, memory, pattern, letters, sizes, stickerBook];
+const GAMES: Game[] = [train, people, move, sand, draw, machines, puzzles, bubbles, plane, colorSort, counting, shapes, music, memory, pattern, letters, sizes, stickerBook];
 
 const app = document.getElementById('app')!;
 el('div', '', document.body).id = 'fx';
@@ -101,7 +105,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 // No page scrolling or rubber-banding anywhere, except the few strips that are meant to scroll
 document.addEventListener('touchmove', e => {
-  if (!(e.target instanceof Element && e.target.closest('.sb-tray, .pb-opts, .pb-friends'))) e.preventDefault();
+  if (!(e.target instanceof Element && e.target.closest('.sb-tray, .pb-opts, .pb-friends, .dr-bottom, .mv-friends, .mv-strip, .mz-plan'))) e.preventDefault();
 }, { passive: false });
 
 // Android back gesture goes home instead of closing the app
