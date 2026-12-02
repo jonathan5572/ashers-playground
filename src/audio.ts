@@ -79,3 +79,32 @@ export const sfx = {
   drum(f = 120) { slide(f * 1.6, f * 0.6, 0.25, 'sine', 0.45); },
   sparkle() { [0, 1, 2].forEach(i => tone(1046 + i * 300, 0.25, 'sine', 0.08, i * 0.06)); },
 };
+
+// Spoken words, only with voices that live on the device so it works offline.
+let voice: SpeechSynthesisVoice | null | undefined;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const vs = speechSynthesis.getVoices().filter(v => v.lang.startsWith('en') && v.localService);
+  if (!vs.length) return undefined; // voices not loaded yet, try again next time
+  const nice = ['Samantha', 'Karen', 'Moira', 'Tessa', 'Google UK English Female', 'Google US English'];
+  return vs.find(v => nice.some(n => v.name.includes(n))) ?? vs.find(v => v.lang === 'en-US') ?? vs[0];
+}
+if ('speechSynthesis' in window) {
+  speechSynthesis.getVoices();
+  speechSynthesis.addEventListener?.('voiceschanged', () => { voice = pickVoice(); });
+}
+export function speak(text: string, delay = 0) {
+  if (muted || !('speechSynthesis' in window)) return;
+  try {
+    if (!voice) voice = pickVoice();
+    if (!voice) return;
+    const go = () => {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = voice!; u.lang = voice!.lang; u.rate = 0.85; u.pitch = 1.15; u.volume = 0.9;
+      speechSynthesis.speak(u);
+    };
+    delay ? setTimeout(go, delay) : go();
+  } catch { /* speech is a bonus, never required */ }
+}
+export function stopSpeaking() { try { speechSynthesis.cancel(); } catch { /* */ } }

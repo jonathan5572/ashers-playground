@@ -1,6 +1,6 @@
 import type { Game } from '../types';
 import { el, pick, rand, randi, shuffle, burst } from '../util';
-import { tone, PENTA, isMuted } from '../audio';
+import { tone, PENTA, speak, stopSpeaking } from '../audio';
 
 const FRIENDS = ['🐥', '🐞', '🐢', '🐸', '🦔', '🐙', '🦋', '🐟', '🍓', '🍎', '🌼', '⭐'];
 
@@ -18,21 +18,7 @@ const css = `
 @keyframes ct-hop { 0%,100% { transform: translate(-50%,-50%) } 40% { transform: translate(-50%,-80%) scale(1.15) } }
 `;
 
-let voice: SpeechSynthesisVoice | null | undefined;
-function say(n: number) {
-  if (isMuted() || !('speechSynthesis' in window)) return;
-  try {
-    if (voice === undefined) {
-      const vs = speechSynthesis.getVoices().filter(v => v.lang.startsWith('en') && v.localService);
-      voice = vs[0] ?? null;
-    }
-    if (!voice) return; // only use voices that live on the device (offline)
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(String(n));
-    u.voice = voice; u.rate = 0.9; u.pitch = 1.2; u.volume = 0.8;
-    speechSynthesis.speak(u);
-  } catch { /* no voice is fine */ }
-}
+const say = (n: number) => speak(String(n));
 
 export const counting: Game = {
   id: 'counting',
@@ -44,7 +30,6 @@ export const counting: Game = {
     const field = el('div', 'ct-field', root);
     const dots = el('div', 'ct-dots', root);
     let level = 0, alive = true, recent: number[] = [];
-    if ('speechSynthesis' in window) speechSynthesis.getVoices();
 
     function round() {
       if (!alive) return;
@@ -94,6 +79,6 @@ export const counting: Game = {
       });
     }
     round();
-    return () => { alive = false; try { speechSynthesis.cancel(); } catch { /* */ } };
+    return () => { alive = false; stopSpeaking(); };
   },
 };

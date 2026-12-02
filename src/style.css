@@ -41,17 +41,17 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   background: radial-gradient(circle at 20% 15%, #fff8ec 0, transparent 40%), radial-gradient(circle at 85% 90%, #f5e6c9 0, transparent 45%), var(--bg); }
 .home-grid {
   display: grid; gap: clamp(14px, 2.6vmin, 28px);
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   padding: calc(var(--safe-t) + 80px) 20px calc(var(--safe-b) + 20px);
   width: min(100%, 132vmin); max-height: 100%;
 }
-@media (orientation: landscape) { .home-grid { grid-template-columns: repeat(5, 1fr); padding-top: calc(var(--safe-t) + 70px); } }
+@media (orientation: landscape) { .home-grid { grid-template-columns: repeat(7, 1fr); padding-top: calc(var(--safe-t) + 70px); width: min(100%, 150vmin); } }
 .tile {
   aspect-ratio: 1; border-radius: 32%; background: var(--c); box-shadow: 0 8px 0 rgba(0,0,0,.13), inset 0 -10px 0 rgba(0,0,0,.07);
   display: grid; place-items: center; animation: pop-in .45s cubic-bezier(.3,1.5,.5,1) both; transition: transform .12s;
 }
 .tile:active { transform: scale(.92) translateY(4px); }
-.tile-icon { font-size: clamp(40px, 9vmin, 96px); filter: drop-shadow(0 3px 0 rgba(0,0,0,.12)); }
+.tile-icon { font-size: clamp(36px, 8vmin, 84px); filter: drop-shadow(0 3px 0 rgba(0,0,0,.12)); }
 @keyframes pop-in { from { transform: scale(0); } to { transform: scale(1); } }
 
 /* game stage */

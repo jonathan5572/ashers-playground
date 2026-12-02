@@ -68,11 +68,16 @@ export function makeDraggable(
 ) {
   let sx = 0, sy = 0, dragging = false, id = -1;
   node.style.touchAction = 'none';
+  // iPhone: claim the touch so Safari (or a page around us) never turns it into a scroll
+  node.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  node.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
   node.addEventListener('pointerdown', e => {
     if (dragging) return;
     dragging = true; id = e.pointerId;
     sx = e.clientX; sy = e.clientY;
     node.setPointerCapture(e.pointerId);
+    // a finished pop-in animation keeps holding the transform, so drop it before moving
+    node.style.animation = 'none';
     node.classList.add('dragging');
     opts.onStart?.();
   });

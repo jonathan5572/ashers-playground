@@ -11,8 +11,13 @@ import { draw } from './games/draw';
 import { music } from './games/music';
 import { train } from './games/train';
 import { plane } from './games/plane';
+import { people } from './games/people';
+import { memory } from './games/memory';
+import { pattern } from './games/pattern';
+import { letters } from './games/letters';
+import { sizes } from './games/sizes';
 
-const GAMES: Game[] = [train, bubbles, colorSort, counting, shapes, draw, music, plane, stickerBook];
+const GAMES: Game[] = [train, people, bubbles, colorSort, counting, shapes, draw, music, plane, memory, pattern, letters, sizes, stickerBook];
 
 const app = document.getElementById('app')!;
 el('div', '', document.body).id = 'fx';
@@ -94,6 +99,10 @@ window.addEventListener('touchend', unlockAudio, { capture: true });
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
+// No page scrolling or rubber-banding anywhere, except the few strips that are meant to scroll
+document.addEventListener('touchmove', e => {
+  if (!(e.target instanceof Element && e.target.closest('.sb-tray, .pb-opts, .pb-friends'))) e.preventDefault();
+}, { passive: false });
 
 // Android back gesture goes home instead of closing the app
 history.pushState({ ap: 1 }, '');

@@ -1,0 +1,73 @@
+import type { Game } from '../types';
+import { el, shuffle, pick, makeDraggable, hit, burst } from '../util';
+import { sfx, tone, PENTA } from '../audio';
+
+const THINGS = ['🐻', '🐘', '🌳', '🏠', '🐟', '🎈', '🍎', '⭐', '🐢', '🚌'];
+
+const css = `
+.sz { position:absolute; inset:0; background:#e4f2e4; display:flex; flex-direction:column; justify-content:space-evenly; align-items:center; padding: calc(var(--safe-t) + 76px) 12px calc(var(--safe-b) + 12px); }
+.sz-shelf { display:flex; align-items:flex-end; gap:clamp(10px,2.5vmin,28px); padding:0 18px 12px; border-bottom: 10px solid #b9875a; border-radius:4px; }
+.sz-slot { display:grid; place-items:center; border:4px dashed #8ab88a; border-radius:24px; }
+.sz-slot.full { border-color: transparent; }
+.sz-tray { display:flex; align-items:flex-end; gap:clamp(10px,2.5vmin,28px); }
+.sz-it { display:grid; place-items:center; line-height:1; }
+.sz-arrow { font-size:28px; color:#8ab88a; letter-spacing:6px; }
+`;
+
+export const sizes: Game = {
+  id: 'sizes',
+  icon: '🪜',
+  color: '#9fd08a',
+  start(stage, api) {
+    el('style', '', stage, css);
+    const root = el('div', 'sz', stage);
+    let level = 0, alive = true;
+
+    function round() {
+      if (!alive) return;
+      root.innerHTML = '';
+      const n = Math.min(5, 3 + Math.floor(level / 2));
+      const thing = pick(THINGS);
+      const maxS = Math.min(150, (root.clientWidth - 60) / n * 0.8, root.clientHeight * 0.26);
+      const sizes = Array.from({ length: n }, (_, i) => maxS * (0.4 + 0.6 * i / (n - 1)));
+      const shelf = el('div', 'sz-shelf', root);
+      const slots = sizes.map(s => {
+        const sl = el('div', 'sz-slot', shelf);
+        sl.style.width = sl.style.height = s + 'px';
+        return sl;
+      });
+      el('div', 'sz-arrow', root, '• ● ⬤');
+      const tray = el('div', 'sz-tray', root);
+      let left = n;
+      shuffle(sizes.map((s, i) => ({ s, i }))).forEach(({ s, i }) => {
+        const it = el('div', 'sz-it', tray, thing);
+        it.style.width = it.style.height = s + 'px';
+        it.style.fontSize = s * 0.82 + 'px';
+        makeDraggable(it, {
+          onStart: () => tone(PENTA[i + 2], 0.15, 'sine', 0.15),
+          onDrop: (x, y) => {
+            const target = slots.findIndex(sl => hit(sl, x, y, 10));
+            if (target < 0) return false;
+            if (target !== i || slots[target].classList.contains('full')) { sfx.nope(); return false; }
+            const sl = slots[target];
+            sl.classList.add('full');
+            it.style.transform = '';
+            sl.appendChild(it);
+            it.style.pointerEvents = 'none';
+            it.animate([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 300 });
+            tone(PENTA[i * 2], 0.4, 'triangle', 0.25);
+            burst(x, y, undefined, 8);
+            left--;
+            if (left === 0) {
+              slots.forEach((s2, k) => setTimeout(() => { s2.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-16px)' }, { transform: 'translateY(0)' }], { duration: 300 }); tone(PENTA[k * 2], 0.25, 'sine', 0.2); }, k * 180));
+              api.reward(); level++; setTimeout(round, 2400);
+            }
+            return true;
+          },
+        });
+      });
+    }
+    requestAnimationFrame(round);
+    return () => { alive = false; };
+  },
+};
