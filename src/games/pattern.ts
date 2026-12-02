@@ -31,6 +31,8 @@ function item(token: string) {
 
 export const pattern: Game = {
   id: 'pattern',
+  name: 'Finish the pattern',
+  guide: 'Look at the pattern on the string (like red, blue, red, blue) and tap what comes next to fill the dashed circles. Patterns get longer and trickier. Teaches: patterns, early maths.',
   icon: '📿',
   color: '#a17be0',
   start(stage, api) {

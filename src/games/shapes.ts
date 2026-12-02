@@ -27,6 +27,8 @@ const css = `
 
 export const shapes: Game = {
   id: 'shapes',
+  name: 'Shape sorter',
+  guide: 'Drag each colored shape into the hole with the same shape. Teaches: shape recognition.',
   icon: '🔺',
   color: '#a17be0',
   start(stage, api) {

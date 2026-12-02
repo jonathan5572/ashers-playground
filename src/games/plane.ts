@@ -8,6 +8,8 @@ type Thing = { kind: 'star' | 'balloon' | 'bird'; x: number; y: number; c: strin
 /** Endless sky: drag anywhere to steer the plane, fly through stars and balloons. */
 export const plane: Game = {
   id: 'plane',
+  name: 'Plane',
+  guide: 'Hold and drag up or down to steer the plane through stars and balloons. Nothing can go wrong. Teaches: steering and hand-eye coordination; calm play.',
   icon: '✈️',
   color: '#8fd3f0',
   start(stage, api) {

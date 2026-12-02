@@ -9,6 +9,8 @@ const CRITTERS = ['🐟', '🐠', '🦀', '🐌', '🐞', '⭐', '🐥', '🐸']
 
 export const bubbles: Game = {
   id: 'bubbles',
+  name: 'Bubbles',
+  guide: 'Tap bubbles to pop them. Some have a little critter inside that floats down. Teaches: hand-eye coordination; calm play.',
   icon: '🫧',
   color: '#8fd3f0',
   start(stage, api) {

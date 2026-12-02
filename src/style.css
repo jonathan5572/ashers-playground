@@ -70,3 +70,18 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .sb-slot { flex: 0 0 auto; width: 84px; height: 84px; border-radius: 22px; background: #fff; display: grid; place-items: center; font-size: 52px; box-shadow: var(--shadow); }
 .sb-slot.locked { filter: grayscale(1) brightness(0); opacity: .1; }
 .sb-item { touch-action: none; }
+
+/* grown-ups guide */
+.adults-btn { pointer-events:auto; height:48px; padding:0 16px 0 12px; border-radius:24px; background:#fff; box-shadow: var(--shadow); display:flex; align-items:center; gap:8px; font-size:17px; font-weight:700; opacity:.9; }
+.adults-btn svg { width:24px; height:24px; fill: var(--ink); }
+.guide { position:fixed; inset:0; z-index:100; background:#0006; display:flex; justify-content:center; align-items:flex-start; padding: calc(var(--safe-t) + 16px) 12px calc(var(--safe-b) + 16px); }
+.guide-box { position:relative; background:#fffaf0; border-radius:24px; max-width:720px; width:100%; max-height:100%; overflow-y:auto; touch-action:pan-y; padding:22px 20px 26px; user-select:text; -webkit-user-select:text; }
+.guide-box h1 { font-size:22px; margin:0 48px 8px 0; }
+.guide-box h2 { font-size:17px; margin:0 0 4px; }
+.guide-box p { margin:0; font-size:15px; line-height:1.45; }
+.guide-intro { margin-bottom:8px !important; }
+.guide-tips { font-size:14px; line-height:1.45; padding-left:20px; margin:8px 0 16px; color:#6a5d50; }
+.guide-tips li { margin-bottom:4px; }
+.guide-row { display:flex; gap:14px; align-items:flex-start; padding:12px 0; border-top:1px solid #0001; }
+.guide-ic { flex:0 0 48px; height:48px; border-radius:14px; display:grid; place-items:center; font-size:28px; }
+.guide-close { position:sticky; float:right; top:0; width:44px; height:44px; border-radius:50%; background:#efe3cc; font-size:20px; z-index:2; }

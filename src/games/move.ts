@@ -55,6 +55,8 @@ const css = `
 
 export const move: Game = {
   id: 'move',
+  name: 'Make my friend move',
+  guide: 'Tap the picture blocks at the bottom to line them up (walk right, walk left, jump, spin, grow, shrink, wave, sing), then press the green play button. The friend acts them out in order. Land on the star to win it. Tap a block in the row to remove it. Friends saved in the Character builder show at the top. Teaches: early coding, sequencing, counting steps.',
   icon: '🤸',
   color: '#a17be0',
   start(stage, api) {

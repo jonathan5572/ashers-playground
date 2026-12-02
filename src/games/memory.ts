@@ -19,6 +19,8 @@ const css = `
 
 export const memory: Game = {
   id: 'memory',
+  name: 'Memory match',
+  guide: 'Tap two cards to flip them. If they match they stay up; if not they flip back. Find all the pairs; it grows from 3 to 8 pairs. Teaches: memory and concentration.',
   icon: '🃏',
   color: '#55a6e8',
   start(stage, api) {

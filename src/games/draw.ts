@@ -57,6 +57,8 @@ const css = `
 
 export const draw: Game = {
   id: 'draw',
+  name: 'Painting',
+  guide: 'Draw on the paper. Left side: paint pots. To mix colors, tap the bowl at the top, then tap two or more pots (red and yellow make orange); tap the bowl again to empty it. Bottom row: brushes (paint, rainbow, grass, bricks, sparkles, bubbles), then normal, mirror and kaleidoscope modes, then stamps. The circle-arrow button gives a fresh page. Teaches: color mixing, symmetry, creativity.',
   icon: '🖍️',
   color: '#f6a04d',
   start(stage) {

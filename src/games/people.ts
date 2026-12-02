@@ -226,6 +226,8 @@ const HELLOS = ['Hi!', 'Hello!', 'Hooray!', 'Yay!', 'Hi there!', 'Wheee!'];
 
 export const people: Game = {
   id: 'people',
+  name: 'Character builder',
+  guide: 'Tap the picture buttons on the right to change skin, hair, face, clothes, shoes, hats and extras. The dice makes a surprise person, the heart saves them as a friend (they appear in the row below and in Make my friend move). Tap the person to make them wave. Teaches: choices, describing people, creativity.',
   icon: '🧑',
   color: '#f6a04d',
   start(stage, api) {

@@ -21,6 +21,8 @@ const css = `
 
 export const colorSort: Game = {
   id: 'colors',
+  name: 'Color sort',
+  guide: 'Drag each smiley blob into the bin of the same color. More colors and blobs over time. Teaches: color names and sorting.',
   icon: '🎨',
   color: '#f28cc0',
   start(stage, api) {

@@ -26,6 +26,8 @@ const css = `
 
 export const sand: Game = {
   id: 'sand',
+  name: 'Sand and water',
+  guide: 'Pick a material at the bottom and draw with a finger: sand, water, bricks, seeds, snow, rain clouds, or the eraser. Seeds grow into plants when water touches them. The red button clears everything. Teaches: how materials behave, cause and effect.',
   icon: '⏳',
   color: '#e9c46a',
   start(stage) {
@@ -35,6 +37,15 @@ export const sand: Game = {
     const ctx = cv.getContext('2d')!;
     const toolsRow = el('div', 'sd-tools', root);
     let tool: Tool = TOOLS[0];
+    const clearBtn = () => {
+      const b = el('button', 'sd-t', toolsRow, '<svg viewBox="0 0 40 40"><path d="M10 26a10 10 0 1 0 3-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M9 8v8h8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      b.style.background = '#ef6461';
+      b.addEventListener('pointerdown', () => {
+        sfx.whoosh();
+        cv.animate([{ opacity: 1 }, { opacity: 0.1 }, { opacity: 1 }], { duration: 500 });
+        setTimeout(() => grid.fill(EMPTY), 250);
+      });
+    };
     TOOLS.forEach((t, i) => {
       const b = el('button', 'sd-t' + (i === 0 ? ' sel' : ''), toolsRow, t.icon);
       b.addEventListener('pointerdown', () => {
@@ -43,6 +54,7 @@ export const sand: Game = {
       });
     });
 
+    clearBtn();
     // grid size: about 7 css pixels per cell
     const CELL = 7;
     let GW = 0, GH = 0;

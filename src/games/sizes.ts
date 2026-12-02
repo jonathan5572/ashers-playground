@@ -16,31 +16,41 @@ const css = `
 
 export const sizes: Game = {
   id: 'sizes',
+  name: 'Small to big',
+  guide: 'Drag the things onto the shelf in size order, smallest on the left. It gets harder: more things, then different things in one row, then plain same-size slots so the outline no longer helps, then sometimes biggest first (the dots under the shelf show the direction). Teaches: comparing sizes, ordering.',
   icon: '🪜',
   color: '#9fd08a',
   start(stage, api) {
     el('style', '', stage, css);
     const root = el('div', 'sz', stage);
     let level = 0, alive = true;
+    try { level = Number(localStorage.getItem('ap-lvl-sizes') || 0); } catch { /* */ }
+    const saveLevel = () => { try { localStorage.setItem('ap-lvl-sizes', String(level)); } catch { /* */ } };
 
     function round() {
       if (!alive) return;
       root.innerHTML = '';
-      const n = Math.min(5, 3 + Math.floor(level / 2));
-      const thing = pick(THINGS);
+      // gets harder: more things, then mixed things, then plain slots, then biggest first
+      const n = Math.min(6, 3 + Math.floor(level / 2));
+      const mixed = level >= 4;
+      const plain = level >= 6;
+      const reverse = level >= 8 && Math.random() < 0.5;
+      const things = mixed ? shuffle(THINGS).slice(0, n) : new Array(n).fill(pick(THINGS));
       const maxS = Math.min(150, (root.clientWidth - 60) / n * 0.8, root.clientHeight * 0.26);
       const sizes = Array.from({ length: n }, (_, i) => maxS * (0.4 + 0.6 * i / (n - 1)));
+      if (reverse) sizes.reverse();
       const shelf = el('div', 'sz-shelf', root);
       const slots = sizes.map(s => {
         const sl = el('div', 'sz-slot', shelf);
-        sl.style.width = sl.style.height = s + 'px';
+        sl.style.width = sl.style.height = (plain ? maxS : s) + 'px';
         return sl;
       });
-      el('div', 'sz-arrow', root, '• ● ⬤');
+      el('div', 'sz-arrow', root, reverse ? '⬤ ● •' : '• ● ⬤');
+      let wrong = 0;
       const tray = el('div', 'sz-tray', root);
       let left = n;
       shuffle(sizes.map((s, i) => ({ s, i }))).forEach(({ s, i }) => {
-        const it = el('div', 'sz-it', tray, thing);
+        const it = el('div', 'sz-it', tray, things[i]);
         it.style.width = it.style.height = s + 'px';
         it.style.fontSize = s * 0.82 + 'px';
         makeDraggable(it, {
@@ -48,7 +58,7 @@ export const sizes: Game = {
           onDrop: (x, y) => {
             const target = slots.findIndex(sl => hit(sl, x, y, 10));
             if (target < 0) return false;
-            if (target !== i || slots[target].classList.contains('full')) { sfx.nope(); return false; }
+            if (target !== i || slots[target].classList.contains('full')) { sfx.nope(); wrong++; return false; }
             const sl = slots[target];
             sl.classList.add('full');
             it.style.transform = '';
@@ -60,7 +70,7 @@ export const sizes: Game = {
             left--;
             if (left === 0) {
               slots.forEach((s2, k) => setTimeout(() => { s2.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-16px)' }, { transform: 'translateY(0)' }], { duration: 300 }); tone(PENTA[k * 2], 0.25, 'sine', 0.2); }, k * 180));
-              api.reward(); level++; setTimeout(round, 2400);
+              api.reward(); if (wrong < n) level++; else if (wrong > n * 2) level = Math.max(0, level - 1); saveLevel(); setTimeout(round, 2400);
             }
             return true;
           },

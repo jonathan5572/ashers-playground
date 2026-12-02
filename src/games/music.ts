@@ -4,7 +4,7 @@ import { tone, sfx, PENTA } from '../audio';
 
 const css = `
 .mu { position:absolute; inset:0; background:#2f3a5a; overflow:hidden; }
-.mu-bars { position:absolute; left:calc(var(--safe-l) + 16px); right:calc(var(--safe-r) + 16px); top:calc(var(--safe-t) + 90px); bottom:calc(var(--safe-b) + 30%);
+.mu-bars { position:absolute; left:calc(var(--safe-l) + 16px); right:calc(var(--safe-r) + 16px); top:calc(var(--safe-t) + 90px); bottom:calc(var(--safe-b) + 24px);
   display:flex; gap:clamp(6px,1.4vw,16px); align-items:center; touch-action:none; }
 .mu-bar { flex:1; border-radius:18px; box-shadow: inset 0 -10px 0 #0003, 0 6px 0 #0003; transition: transform .08s, filter .08s; position:relative; }
 .mu-bar::before, .mu-bar::after { content:''; position:absolute; left:50%; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:#fff8; }
@@ -18,6 +18,8 @@ const css = `
 
 export const music: Game = {
   id: 'music',
+  name: 'Xylophone',
+  guide: 'Tap the bars or slide a finger across them. Every note sounds nice together. Teaches: high and low notes, rhythm.',
   icon: '🎵',
   color: '#55a6e8',
   start(stage, api) {
@@ -68,21 +70,6 @@ export const music: Game = {
     barsEl.addEventListener('pointerup', end);
     barsEl.addEventListener('pointercancel', end);
 
-    const drums: [string, string, () => void][] = [
-      ['🥁', '#f6a04d', () => sfx.drum(90)],
-      ['🔔', '#f7d046', () => { tone(1318, 0.9, 'sine', 0.15); tone(1975, 0.6, 'sine', 0.05); }],
-      ['🫘', '#6cc070', () => { for (let k = 0; k < 6; k++) tone(rand(2500, 4000), 0.04, 'square', 0.02, k * 0.025); }],
-      ['🐸', '#a17be0', () => sfx.boing()],
-    ];
-    const drumRow = el('div', 'mu-drums', root);
-    drums.forEach(([icon, col, fn]) => {
-      const d = el('button', 'mu-drum', drumRow, icon);
-      d.style.background = col;
-      d.addEventListener('pointerdown', e => {
-        fn(); d.classList.add('hit'); setTimeout(() => d.classList.remove('hit'), 110);
-        floatNote(e.clientX, e.clientY, col);
-      });
-    });
     return () => {};
   },
 };

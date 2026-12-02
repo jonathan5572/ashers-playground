@@ -2,43 +2,35 @@ import './style.css';
 import type { Game, GameApi } from './types';
 import { el, celebrate, burst } from './util';
 import { unlockAudio, sfx, isMuted, setMuted } from './audio';
-import { earnSticker, showStickerEarned, stickerBook } from './stickers';
 import { bubbles } from './games/bubbles';
 import { colorSort } from './games/colors';
-import { counting } from './games/counting';
 import { shapes } from './games/shapes';
 import { draw } from './games/draw';
 import { music } from './games/music';
-import { train } from './games/train';
 import { plane } from './games/plane';
 import { people } from './games/people';
 import { memory } from './games/memory';
 import { pattern } from './games/pattern';
-import { letters } from './games/letters';
 import { sizes } from './games/sizes';
 import { sand } from './games/sand';
+import { tracks } from './games/tracks';
+import { parking } from './games/parking';
 import { move } from './games/move';
 import { machines } from './games/machines';
 import { puzzles } from './games/puzzles';
 
-const GAMES: Game[] = [train, people, move, sand, draw, machines, puzzles, bubbles, plane, colorSort, counting, shapes, music, memory, pattern, letters, sizes, stickerBook];
+const GAMES: Game[] = [people, move, tracks, parking, sand, draw, machines, puzzles, bubbles, plane, colorSort, shapes, music, memory, pattern, sizes];
 
 const app = document.getElementById('app')!;
 el('div', '', document.body).id = 'fx';
 
 let cleanup: (() => void) | null = null;
-let roundsSinceSticker = 0;
 
 const api: GameApi = {
   reward(x, y) {
     if (x !== undefined && y !== undefined) burst(x, y);
     celebrate();
     sfx.yay();
-    roundsSinceSticker++;
-    if (roundsSinceSticker >= 2) {
-      roundsSinceSticker = 0;
-      setTimeout(() => showStickerEarned(earnSticker()), 700);
-    }
   },
 };
 
@@ -49,7 +41,8 @@ function topBar(parent: HTMLElement, inGame: boolean) {
     home.setAttribute('aria-label', 'Home');
     home.addEventListener('click', () => { sfx.whoosh(); showHome(); });
   } else {
-    el('div', 'spacer', bar);
+    const adults = el('button', 'adults-btn', bar, '<svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="16" cy="7" r="3"/><path d="M2 20c0-4 3-7 6-7s6 3 6 7zM12 20c0-3 2-6 4-6 3 0 6 3 6 6z"/></svg><span>Adults</span>');
+    adults.addEventListener('click', showGuide);
   }
   const mute = el('button', 'round-btn mute-btn', bar);
   const paint = () => {
@@ -61,6 +54,34 @@ function topBar(parent: HTMLElement, inGame: boolean) {
   paint();
   mute.setAttribute('aria-label', 'Sound');
   mute.addEventListener('click', () => { setMuted(!isMuted()); paint(); sfx.tap(); });
+}
+
+function showGuide() {
+  sfx.tap();
+  const ov = el('div', 'guide', document.body);
+  const box = el('div', 'guide-box', ov);
+  const close = el('button', 'guide-close', box, '✕');
+  close.setAttribute('aria-label', 'Close');
+  el('h1', '', box, "Asher's Playground: guide for grown-ups");
+  el('p', 'guide-intro', box, 'Everything works offline once installed. No ads, no links, no internet use, no microphone. Nothing can be lost or failed: wrong moves just bounce back. Progress and saved friends stay on this device.');
+  const tips = el('ul', 'guide-tips', box);
+  [
+    'The house button (top left in a game) goes back to this home screen. The speaker button (top right) mutes all sounds and voices.',
+    'To stop him leaving the app on Android: Settings, Security, turn on App pinning (or Screen pinning), then pin this app from the recent apps view. On iPhone or iPad: Settings, Accessibility, Guided Access.',
+    'The Android back gesture returns to this home screen instead of closing the app.',
+    'Games that get harder remember his level on this device, and ease off if he struggles.',
+  ].forEach(t => el('li', '', tips, t));
+  GAMES.forEach(g => {
+    const row = el('div', 'guide-row', box);
+    const ic = el('div', 'guide-ic', row, g.icon);
+    ic.style.background = g.color;
+    const txt = el('div', '', row);
+    el('h2', '', txt, g.name);
+    el('p', '', txt, g.guide);
+  });
+  const shut = () => ov.remove();
+  close.addEventListener('click', shut);
+  ov.addEventListener('click', e => { if (e.target === ov) shut(); });
 }
 
 function clear() {
@@ -105,7 +126,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 // No page scrolling or rubber-banding anywhere, except the few strips that are meant to scroll
 document.addEventListener('touchmove', e => {
-  if (!(e.target instanceof Element && e.target.closest('.sb-tray, .pb-opts, .pb-friends, .dr-bottom, .mv-friends, .mv-strip, .mz-plan'))) e.preventDefault();
+  if (!(e.target instanceof Element && e.target.closest('.guide-box, .sb-tray, .pb-opts, .pb-friends, .dr-bottom, .mv-friends, .mv-strip, .mz-plan'))) e.preventDefault();
 }, { passive: false });
 
 // Android back gesture goes home instead of closing the app

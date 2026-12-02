@@ -67,6 +67,8 @@ const ARROW = (rot: number) => `<svg viewBox="0 0 40 40"><path d="M8 20h22M21 11
 
 export const puzzles: Game = {
   id: 'puzzles',
+  name: 'Puzzles',
+  guide: 'Four puzzles, chosen with the buttons at the top. Memory train: watch the animals, they get covered, then pick who was in the ? wagon. Tangram: drag the colored shapes onto the picture. Shape sudoku: tap an empty square, then pick a shape so no row or column has the same shape twice. Mouse maze: use the arrows to bring the mouse to the cheese; later levels make you plan all the arrows first, then press go. Each puzzle gets harder after wins and easier after struggles. Teaches: memory, logic, shapes, planning.',
   icon: '🧩',
   color: '#ef8a6a',
   start(stage, api) {
