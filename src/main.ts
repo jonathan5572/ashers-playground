@@ -15,11 +15,17 @@ import { sizes } from './games/sizes';
 import { sand } from './games/sand';
 import { tracks } from './games/tracks';
 import { parking } from './games/parking';
+import { construction } from './games/construction';
+import { rescue } from './games/rescue';
+import { kitchen } from './games/kitchen';
+import { hide } from './games/hide';
+import { tower } from './games/tower';
+import { rocket } from './games/rocket';
 import { move } from './games/move';
 import { machines } from './games/machines';
 import { puzzles } from './games/puzzles';
 
-const GAMES: Game[] = [people, move, tracks, parking, sand, draw, machines, puzzles, bubbles, plane, colorSort, shapes, music, memory, pattern, sizes];
+const GAMES: Game[] = [people, move, tracks, parking, construction, rocket, tower, rescue, kitchen, hide, sand, draw, machines, puzzles, bubbles, plane, colorSort, shapes, music, memory, pattern, sizes];
 
 const app = document.getElementById('app')!;
 el('div', '', document.body).id = 'fx';
