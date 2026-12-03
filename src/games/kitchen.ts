@@ -1,6 +1,6 @@
 import type { Game } from '../types';
 import { scene } from '../scene';
-import { el, shuffle, pick, randi, rand, burst } from '../util';
+import { el, shuffle, pick, randi, burst, buzz } from '../util';
 import { sfx, tone, PENTA, speak } from '../audio';
 
 // A little kitchen: an animal shows an order card, he puts the right toppings on, then serves it.
@@ -20,7 +20,8 @@ const css = `
 .kt-food { position:relative; border-radius:50%; }
 .kt-food.pizza { background: radial-gradient(circle, #e84a3c 0 60%, #f2c26b 61% 100%); box-shadow: 0 10px 0 #0001; }
 .kt-food.cake { border-radius: 30px 30px 20px 20px; background: linear-gradient(#fff3f7 0 28%, #f6b8c8 28% 40%, #fff3f7 40% 70%, #f6b8c8 70% 82%, #f9dbe4 82%); box-shadow: 0 10px 0 #0001; }
-.kt-top { position:absolute; transform:translate(-50%,-50%); font-size:var(--ts); line-height:1; }
+.kt-fly { position:fixed; z-index:60; transform:translate(-50%,-60%) scale(1.15); pointer-events:none; line-height:1; filter: drop-shadow(0 10px 8px #0004); }
+.kt-top { position:absolute; filter: drop-shadow(0 3px 2px #0003); transform:translate(-50%,-50%); font-size:var(--ts); line-height:1; }
 .kt-bottom { grid-column: 1 / -1; display:flex; justify-content:center; gap:clamp(8px,2vw,16px); align-items:center; }
 .kt-bin { width:clamp(62px,11vmin,96px); aspect-ratio:1; border-radius:24px; background:#fff; box-shadow: var(--shadow); font-size:clamp(34px,6.5vmin,58px); display:grid; place-items:center; }
 .kt-bin:active { transform: scale(.9); }
@@ -32,7 +33,7 @@ const css = `
 export const kitchen: Game = {
   id: 'kitchen',
   name: 'Pizza and cake shop',
-  guide: 'An animal shows an order card with pictures, for example 3 tomatoes and 2 mushrooms. Tap the topping buttons at the bottom to put them on the pizza or cake; tap a topping on the food to take it off. Lines on the card fade when they are right. Press the green tick to serve. If it is not right yet, the animal points at the card. Orders get bigger as he goes. Teaches: counting, matching, following a recipe.',
+  guide: 'An animal shows an order card with pictures, for example 3 tomatoes and 2 mushrooms. He drags each topping from its box at the bottom and drops it onto the pizza or cake. Tap a topping on the food to take it off. Press the green tick to serve; if it does not match, the order card wiggles. Orders get bigger as he gets better. Teaches: counting, matching, following a picture recipe.',
   icon: '🍕',
   color: '#f6923a',
   start(stage, api) {
@@ -65,25 +66,44 @@ export const kitchen: Game = {
       const bins = shuffle([...new Set([...order.map(o => o.t), ...shuffle(menu.toppings).slice(0, 2)])]);
       bins.forEach((t, i) => {
         const b = el('button', 'kt-bin', bottom, t);
-        b.addEventListener('click', () => {
+        b.style.touchAction = 'none';
+        // drag a topping out of its bin and drop it onto the food
+        b.addEventListener('pointerdown', e => {
+          e.preventDefault();
           if (on.length >= 24) return;
-          // drop it somewhere on the food that isn't too close to others
-          let x = 0, y = 0;
-          for (let k = 0; k < 20; k++) {
-            const a = rand(0, Math.PI * 2), r = Math.sqrt(Math.random()) * 0.36;
-            x = 0.5 + Math.cos(a) * r; y = (menu.base === 'cake' ? 0.42 : 0.5) + Math.sin(a) * r * (menu.base === 'cake' ? 0.5 : 1);
-            if (on.every(o => Math.hypot(parseFloat(o.node.style.left) / 100 - x, parseFloat(o.node.style.top) / 100 - y) > 0.12)) break;
-          }
-          const n = el('div', 'kt-top', food, t);
-          n.style.left = x * 100 + '%'; n.style.top = y * 100 + '%';
-          n.animate([{ transform: 'translate(-50%,-180%) scale(1.3)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], { duration: 300, easing: 'ease-in' });
-          const item = { t, node: n };
-          on.push(item);
-          tone(PENTA[(on.length + i) % PENTA.length], 0.2, 'triangle', 0.2);
-          n.addEventListener('click', () => { n.remove(); on.splice(on.indexOf(item), 1); sfx.whoosh(); check(); });
-          check();
+          const fly = el('div', 'kt-fly', document.body, t);
+          const fs = parseFloat(getComputedStyle(food).getPropertyValue('--ts')) || 48;
+          fly.style.fontSize = fs * 1.2 + 'px';
+          const move = (ev: PointerEvent) => { fly.style.left = ev.clientX + 'px'; fly.style.top = ev.clientY + 'px'; };
+          move(e);
+          tone(PENTA[(i + 2) % PENTA.length], 0.12, 'sine', 0.15);
+          b.setPointerCapture(e.pointerId);
+          const drop = (ev: PointerEvent) => {
+            b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', drop); b.removeEventListener('pointercancel', drop);
+            const r = food.getBoundingClientRect();
+            const x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+            const onFood = menu.base === 'pizza' ? Math.hypot(x - 0.5, y - 0.5) < 0.48 : x > 0.04 && x < 0.96 && y > 0.02 && y < 0.95;
+            if (!onFood) {
+              const br = b.getBoundingClientRect();
+              fly.animate([{ left: ev.clientX + 'px', top: ev.clientY + 'px' }, { left: br.left + br.width / 2 + 'px', top: br.top + br.height / 2 + 'px', opacity: 0 }], { duration: 300, easing: 'ease-in' }).onfinish = () => fly.remove();
+              return;
+            }
+            fly.remove();
+            place(t, x, y, i);
+          };
+          b.addEventListener('pointermove', move); b.addEventListener('pointerup', drop); b.addEventListener('pointercancel', drop);
         });
       });
+      function place(t: string, x: number, y: number, i: number) {
+        const n = el('div', 'kt-top', food, t);
+        n.style.left = x * 100 + '%'; n.style.top = y * 100 + '%';
+        n.animate([{ transform: 'translate(-50%,-50%) scale(1.5)' }, { transform: 'translate(-50%,-50%) scale(.85)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 300, easing: 'ease-out' });
+        const item = { t, node: n };
+        on.push(item);
+        tone(PENTA[(on.length + i) % PENTA.length], 0.2, 'triangle', 0.2); buzz(8);
+        n.addEventListener('pointerdown', () => { n.remove(); on.splice(on.indexOf(item), 1); sfx.whoosh(); check(); });
+        check();
+      }
       const serve = el('button', 'kt-serve', bottom, '<svg viewBox="0 0 40 40"><path d="M8 21l8 8 16-18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
       let tries = 0;
       serve.addEventListener('click', () => {
