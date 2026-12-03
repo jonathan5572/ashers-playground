@@ -6,6 +6,7 @@ import { bubbles } from './games/bubbles';
 import { colorSort } from './games/colors';
 import { shapes } from './games/shapes';
 import { draw } from './games/draw';
+import { coloring } from './games/coloring';
 import { music } from './games/music';
 import { plane } from './games/plane';
 import { people } from './games/people';
@@ -24,7 +25,7 @@ import { rocket } from './games/rocket';
 import { machines } from './games/machines';
 import { puzzles } from './games/puzzles';
 
-const GAMES: Game[] = [people, tracks, parking, construction, rocket, tower, rescue, kitchen, hide, sand, draw, machines, puzzles, bubbles, plane, colorSort, shapes, music, memory, pattern, sizes];
+const GAMES: Game[] = [people, coloring, tracks, parking, construction, rocket, tower, rescue, kitchen, hide, sand, draw, machines, puzzles, bubbles, plane, colorSort, shapes, music, memory, pattern, sizes];
 
 const app = document.getElementById('app')!;
 el('div', '', document.body).id = 'fx';
