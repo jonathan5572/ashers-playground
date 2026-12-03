@@ -1,4 +1,5 @@
 import type { Game } from '../types';
+import { scene } from '../scene';
 import { el, shuffle, pick, randi, rand, burst } from '../util';
 import { sfx, tone, PENTA, speak } from '../audio';
 
@@ -37,6 +38,7 @@ export const kitchen: Game = {
   start(stage, api) {
     el('style', '', stage, css);
     const root = el('div', 'kt', stage);
+    root.style.background = 'transparent'; scene(stage, 'kitchen');
     const left = el('div', 'kt-left', root);
     const plateWrap = el('div', 'kt-plate', root);
     const bottom = el('div', 'kt-bottom', root);

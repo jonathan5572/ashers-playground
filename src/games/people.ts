@@ -1,4 +1,5 @@
 import type { Game } from '../types';
+import { scene } from '../scene';
 import { el, pick, burst } from '../util';
 import { sfx, tone, PENTA, speak } from '../audio';
 
@@ -233,6 +234,7 @@ export const people: Game = {
   start(stage, api) {
     el('style', '', stage, css);
     const root = el('div', 'pb', stage);
+    root.style.background = 'transparent'; scene(stage, 'room');
     const left = el('div', 'pb-stage', root);
     const me = el('div', 'pb-me', left);
     const actions = el('div', 'pb-actions', left);

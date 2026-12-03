@@ -1,4 +1,5 @@
 import type { Game } from '../types';
+import { scene } from '../scene';
 import { el, shuffle, burst } from '../util';
 import { sfx, tone, PENTA } from '../audio';
 
@@ -26,6 +27,7 @@ export const memory: Game = {
   start(stage, api) {
     el('style', '', stage, css);
     const root = el('div', 'mm', stage);
+    root.style.background = 'transparent'; scene(stage, 'playroom');
     let level = 0, alive = true;
 
     function round() {

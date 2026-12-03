@@ -30,26 +30,41 @@ export const COLORS = [
   { name: 'pink', hex: '#f28cc0' },
 ] as const;
 
-/** Little burst of colored dots at a point. */
+/** Lighten (k > 1) or darken (k < 1) a #rrggbb color. */
+export function shade(hex: string, k: number) {
+  const n = parseInt(hex.slice(1, 7), 16);
+  const f = (v: number) => Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k)));
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+
+/** Little burst of confetti (dots, stars and squares) that pops out, spins and falls. */
 export function burst(x: number, y: number, colors: string[] = COLORS.map(c => c.hex), n = 14) {
   const layer = document.getElementById('fx')!;
   for (let i = 0; i < n; i++) {
     const d = el('div', 'fx-dot', layer);
-    const size = rand(10, 22);
+    const size = rand(12, 24), kind = i % 3;
     d.style.width = d.style.height = size + 'px';
     d.style.left = x - size / 2 + 'px';
     d.style.top = y - size / 2 + 'px';
     d.style.background = pick(colors);
-    const ang = rand(0, Math.PI * 2);
-    const dist = rand(50, 140);
+    if (kind === 1) { d.style.borderRadius = '0'; d.style.clipPath = 'polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)'; d.style.width = d.style.height = size * 1.4 + 'px'; }
+    if (kind === 2) { d.style.borderRadius = '4px'; d.style.height = size * 0.6 + 'px'; }
+    const ang = rand(0, Math.PI * 2), dist = rand(60, 160), spin = rand(-540, 540);
+    const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist;
     d.animate(
       [
-        { transform: 'translate(0,0) scale(1)', opacity: 1 },
-        { transform: `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist}px) scale(0.2)`, opacity: 0 },
+        { transform: 'translate(0,0) scale(.3) rotate(0)', opacity: 1 },
+        { transform: `translate(${dx * 0.8}px, ${dy * 0.8}px) scale(1.1) rotate(${spin * 0.6}deg)`, opacity: 1, offset: 0.45 },
+        { transform: `translate(${dx}px, ${dy + 90}px) scale(.6) rotate(${spin}deg)`, opacity: 0 },
       ],
-      { duration: rand(500, 900), easing: 'cubic-bezier(.2,.7,.3,1)' },
+      { duration: rand(800, 1300), easing: 'cubic-bezier(.2,.7,.4,1)' },
     ).onfinish = () => d.remove();
   }
+}
+
+/** A little buzz on phones and tablets that support it (Android). */
+export function buzz(pattern: number | number[] = 12) {
+  try { navigator.vibrate?.(pattern); } catch { /* not supported */ }
 }
 
 /** Big celebration across the screen. */

@@ -1,6 +1,6 @@
 import './style.css';
 import type { Game, GameApi } from './types';
-import { el, celebrate, burst } from './util';
+import { el, celebrate, burst, buzz } from './util';
 import { unlockAudio, sfx, isMuted, setMuted } from './audio';
 import { bubbles } from './games/bubbles';
 import { colorSort } from './games/colors';
@@ -45,6 +45,7 @@ const api: GameApi = {
     if (x !== undefined && y !== undefined) burst(x, y);
     celebrate();
     sfx.yay();
+    buzz([30, 60, 30]);
   },
 };
 

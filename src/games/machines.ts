@@ -1,3 +1,4 @@
+import { scene } from '../scene';
 import type { Game, GameApi } from '../types';
 import { el, pick, COLORS, burst } from '../util';
 import { setupCanvas, roundRect } from './canvas';
@@ -25,6 +26,7 @@ export const machines: Game = {
   icon: '⚙️',
   color: '#9aa7b8',
   start(stage, api) {
+    scene(stage, 'workshop');
     el('style', '', stage, css);
     return gears(stage, api);
   },
@@ -105,11 +107,13 @@ function gears(holder: HTMLElement, api: GameApi) {
   let started = false;
   const cv = setupCanvas(holder, (ctx, w, h, dt, t) => {
     if (!started) { newLevel(w, h); started = true; }
-    ctx.fillStyle = '#e7eef4'; ctx.fillRect(0, 0, w, h);
-    // pegboard dots
-    ctx.fillStyle = '#d3dde6';
-    for (let x = U / 2; x < w; x += U) for (let y = U * 2; y < h - U * 3; y += U) { ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); }
-    ctx.fillStyle = '#d8cbb8'; roundRect(ctx, 0, h - U * 3.4, w, U * 3.4, 0); ctx.fill();
+    ctx.clearRect(0, 0, w, h);
+    // a wooden tray for the loose gears
+    const ty = h - U * 3.4;
+    ctx.fillStyle = '#00000022'; roundRect(ctx, U * 0.5, ty + 8, w - U, U * 3.2, 26); ctx.fill();
+    const tg = ctx.createLinearGradient(0, ty, 0, h); tg.addColorStop(0, '#e2b98a'); tg.addColorStop(1, '#c08f5e');
+    ctx.fillStyle = tg; roundRect(ctx, U * 0.5, ty, w - U, U * 3.2, 26); ctx.fill();
+    ctx.fillStyle = '#ffffff40'; roundRect(ctx, U * 0.5 + 12, ty + 8, w - U - 24, 10, 5); ctx.fill();
 
     // is the chain connected all the way?
     let chain = 0;

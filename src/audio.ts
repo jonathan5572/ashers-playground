@@ -21,6 +21,12 @@ export function unlockAudio() {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -20;
     master.connect(comp).connect(ctx.destination);
+    // a soft room echo makes the synth sounds warmer and less beepy
+    const echo = ctx.createDelay(); echo.delayTime.value = 0.16;
+    const fb = ctx.createGain(); fb.gain.value = 0.28;
+    const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 1800;
+    const wet = ctx.createGain(); wet.gain.value = 0.22;
+    master.connect(echo); echo.connect(tone).connect(fb).connect(echo); tone.connect(wet).connect(comp);
   }
   if (ctx.state === 'suspended') ctx.resume();
 }

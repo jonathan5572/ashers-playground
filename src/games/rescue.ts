@@ -1,4 +1,5 @@
 import type { Game } from '../types';
+import { scene } from '../scene';
 import { el, shuffle, pick, randi, makeDraggable, hit, burst } from '../util';
 import { sfx, tone, PENTA, speak } from '../audio';
 
@@ -32,6 +33,7 @@ export const rescue: Game = {
   start(stage, api) {
     el('style', '', stage, css);
     const root = el('div', 'rs', stage);
+    root.style.background = 'transparent'; scene(stage, 'meadow');
     let level = 0, alive = true;
     try { level = Number(localStorage.getItem('ap-lvl-rescue') || 0); } catch { /* */ }
 

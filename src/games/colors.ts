@@ -1,4 +1,5 @@
 import type { Game } from '../types';
+import { scene } from '../scene';
 import { el, shuffle, COLORS, makeDraggable, hit, burst , randi } from '../util';
 import { sfx } from '../audio';
 
@@ -28,6 +29,7 @@ export const colorSort: Game = {
   start(stage, api) {
     el('style', '', stage, css);
     const root = el('div', 'cs', stage);
+    root.style.background = 'transparent'; scene(stage, 'meadow');
     const area = el('div', 'cs-items', root);
     const binsRow = el('div', 'cs-bins', root);
     let level = 0, alive = true;

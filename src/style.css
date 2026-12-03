@@ -61,6 +61,10 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 
 /* game stage */
 .game { background: var(--bg); }
+.game .stage { animation: stage-in .32s cubic-bezier(.2,.8,.3,1.1) both; }
+@keyframes stage-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+.stage button { transition: transform .12s cubic-bezier(.3,1.6,.5,1); }
+.stage button:active { transform: scale(.9); }
 .stage { position: absolute; inset: 0; overflow: hidden; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .dragging { z-index: 30; position: relative; transition: none !important; }
@@ -96,3 +100,26 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .home-title span { display: inline-block; text-shadow: 0 3px 0 rgba(74,63,53,.15); -webkit-text-stroke: 1.5px #fff; paint-order: stroke fill; animation: title-bob 2.4s ease-in-out infinite; }
 .home-title span.sp { width: .3em; }
 @keyframes title-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+
+/* ---- depth and shine for game pieces (layered on top of each game's own styles) ---- */
+.pt-i .bead, .pt-c .bead { background-image: radial-gradient(circle at 32% 28%, #ffffffaa 0 14%, transparent 15%), radial-gradient(circle at 50% 120%, #0003, transparent 60%) !important; box-shadow: inset 0 -6px 0 #0002, 0 6px 10px #0002; }
+.pt-line { background: #ffffffb0; border-radius: 999px; box-shadow: 0 8px 20px #0001; }
+.pt-c, .kt-bin, .tw-b, .tk-b, .sb-slot { box-shadow: 0 6px 0 #0000001a, 0 10px 18px #4a3f3522, inset 0 -4px 0 #0000000d !important; }
+.mm-back { background-color: #55a6e8; background-image: radial-gradient(circle at 30% 30%, #ffffff55 0 12%, transparent 13%), radial-gradient(circle at 70% 70%, #ffffff55 0 12%, transparent 13%), linear-gradient(160deg, #ffffff40, transparent 50%) !important; box-shadow: inset 0 -6px 0 #0002, 0 8px 14px #0003 !important; border: 4px solid #fff; }
+.mm-face { box-shadow: inset 0 -6px 0 #0001, 0 8px 14px #0002; border: 4px solid #fff; }
+.sh-board { background: linear-gradient(#d8aa78, #b88654) !important; box-shadow: inset 0 6px 0 #ffffff40, inset 0 -8px 0 #0002, 0 12px 22px #4a3f3533 !important; }
+.sh-piece svg { filter: drop-shadow(0 6px 0 #0002) drop-shadow(0 10px 10px #0002) !important; }
+.sz-shelf { background: #ffffff80; box-shadow: 0 10px 20px #0001; }
+.sz-it { filter: drop-shadow(0 6px 6px #0003); }
+.kt-food { filter: drop-shadow(0 10px 12px #0003); }
+.kt-food.pizza { background: radial-gradient(circle at 50% 50%, #e84a3c 0 52%, #d93c2f 58%, #f5c87a 61%, #e2a64e 90%, #c98a3a 100%) !important; }
+.kt-card { box-shadow: 0 8px 18px #4a3f3533 !important; }
+.kt-who, .rs-home, .rs-who { filter: drop-shadow(0 6px 4px #0003); }
+.rs-lane { background: #e9d3a5; border-radius: 22px; padding: 6px; box-shadow: inset 0 -6px 0 #0001, 0 10px 18px #2d5a2a33; }
+.rs-cell.path { background: transparent !important; }
+.rs-cell.gap { border-radius: 10px; background: linear-gradient(90deg, #3f97dd, #62b9f0, #3f97dd) !important; background-size: 200% 100% !important; animation: rs-water 2s linear infinite; box-shadow: inset 0 6px 0 #0002; }
+@keyframes rs-water { to { background-position: -200% 0; } }
+.rs-cell.bridge, .rs-br { background: repeating-linear-gradient(90deg, #b07a50 0 14px, #8a5a3b 14px 17px) !important; border-radius: 8px; box-shadow: inset 0 4px 0 #ffffff30, 0 6px 0 #0002 !important; }
+.cs-bin { background-image: linear-gradient(180deg, #ffffff40, transparent 40%), radial-gradient(circle at 50% 130%, #0002, transparent 60%); }
+.cs-blob { background-image: radial-gradient(circle at 30% 25%, #ffffff90 0 12%, transparent 13%); }
+.round-btn { box-shadow: 0 5px 0 #0000001c, 0 10px 16px #4a3f3522; }

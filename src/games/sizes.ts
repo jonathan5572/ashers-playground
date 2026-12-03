@@ -1,4 +1,5 @@
 import type { Game } from '../types';
+import { scene } from '../scene';
 import { el, shuffle, pick, makeDraggable, hit, burst } from '../util';
 import { sfx, tone, PENTA } from '../audio';
 
@@ -23,6 +24,7 @@ export const sizes: Game = {
   start(stage, api) {
     el('style', '', stage, css);
     const root = el('div', 'sz', stage);
+    root.style.background = 'transparent'; scene(stage, 'meadow');
     let level = 0, alive = true;
     try { level = Number(localStorage.getItem('ap-lvl-sizes') || 0); } catch { /* */ }
     const saveLevel = () => { try { localStorage.setItem('ap-lvl-sizes', String(level)); } catch { /* */ } };

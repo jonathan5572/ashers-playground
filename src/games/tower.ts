@@ -1,5 +1,6 @@
 import type { Game } from '../types';
-import { el, COLORS, pick, burst } from '../util';
+import { scene } from '../scene';
+import { el, COLORS, pick, burst, shade } from '../util';
 import { setupCanvas, roundRect } from './canvas';
 import { sfx, tone, PENTA, slide } from '../audio';
 import Matter from 'matter-js';
@@ -30,6 +31,7 @@ export const tower: Game = {
   icon: '🧱',
   color: '#55a6e8',
   start(stage, api) {
+    scene(stage, 'playroom');
     el('style', '', stage, css);
     const { Engine, Bodies, Body, Composite, Query } = Matter;
     const engine = Engine.create({ gravity: { x: 0, y: 1 } });
@@ -84,8 +86,7 @@ export const tower: Game = {
       // remove blocks that fell off the screen
       for (const b of Composite.allBodies(world)) if (!b.isStatic && b.position.y > h + 200) { Composite.remove(world, b); }
 
-      const sky = ctx.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#d9f1fb'); sky.addColorStop(1, '#fdf1d8');
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+      ctx.clearRect(0, 0, w, h);
       // star line
       ctx.strokeStyle = '#f7d046'; ctx.lineWidth = 4; ctx.setLineDash([14, 12]);
       ctx.beginPath(); ctx.moveTo(0, starY); ctx.lineTo(w, starY); ctx.stroke(); ctx.setLineDash([]);
@@ -103,12 +104,16 @@ export const tower: Game = {
         if (b.isStatic) continue;
         const c = colors.get(b.id) || '#ccc';
         const parts = b.parts.length > 1 ? b.parts.slice(1) : [b];
-        ctx.fillStyle = c;
         for (const p of parts) {
           ctx.beginPath();
           if (shapes.get(b.id) === 'ball') { ctx.arc(b.position.x, b.position.y, (b as any).circleRadius, 0, 7); }
           else { p.vertices.forEach((v, i) => i ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y)); ctx.closePath(); }
-          ctx.fill();
+          // soft shadow, a light-from-above gradient and a darker outline give each block some weight
+          ctx.save(); ctx.shadowColor = '#0003'; ctx.shadowOffsetY = 6; ctx.shadowBlur = 8;
+          const gr = ctx.createLinearGradient(0, p.bounds.min.y, 0, p.bounds.max.y);
+          gr.addColorStop(0, shade(c, 1.18)); gr.addColorStop(1, shade(c, 0.88));
+          ctx.fillStyle = gr; ctx.fill(); ctx.restore();
+          ctx.strokeStyle = shade(c, 0.72); ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
         }
         ctx.fillStyle = '#ffffff44'; ctx.beginPath(); ctx.arc(b.position.x - 6 * U, b.position.y - 6 * U, 6 * U, 0, 7); ctx.fill();
         // only blocks that are resting count for the star

@@ -1,4 +1,5 @@
 import type { Game } from '../types';
+import { scene } from '../scene';
 import { el, shuffle, makeDraggable, hit, burst, COLORS } from '../util';
 import { sfx } from '../audio';
 
@@ -34,6 +35,7 @@ export const shapes: Game = {
   start(stage, api) {
     el('style', '', stage, css);
     const root = el('div', 'sh', stage);
+    root.style.background = 'transparent'; scene(stage, 'playroom');
     let level = 0, alive = true;
     const svg = (name: string, fill = '') => `<svg viewBox="0 0 100 100" ${fill ? `fill="${fill}"` : ''}>${SHAPES[name]}</svg>`;
 
