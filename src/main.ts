@@ -27,6 +27,14 @@ import { puzzles } from './games/puzzles';
 
 const GAMES: Game[] = [people, coloring, tracks, parking, construction, rocket, tower, rescue, kitchen, hide, sand, draw, machines, puzzles, bubbles, plane, colorSort, shapes, music, memory, pattern, sizes];
 
+// short names shown under each home tile
+const LABELS: Record<string, string> = {
+  people: 'Friends', coloring: 'Coloring', tracks: 'Trains', parking: 'Red car', construction: 'Digger', rocket: 'Rocket',
+  tower: 'Tower', rescue: 'Rescue', kitchen: 'Kitchen', hide: 'Hide & seek', sand: 'Sand', draw: 'Painting', machines: 'Gears',
+  puzzles: 'Puzzles', bubbles: 'Bubbles', plane: 'Plane', colors: 'Colors', shapes: 'Shapes', music: 'Music', memory: 'Memory',
+  pattern: 'Patterns', sizes: 'Big & small',
+};
+
 const app = document.getElementById('app')!;
 el('div', '', document.body).id = 'fx';
 
@@ -116,6 +124,7 @@ function showHome() {
     t.style.setProperty('--c', g.color);
     t.style.animationDelay = i * 40 + 'ms';
     el('span', 'tile-icon', t, g.icon);
+    el('span', 'tile-name', t, LABELS[g.id] || g.name);
     t.addEventListener('click', () => {
       sfx.plink(i);
       startGame(g);

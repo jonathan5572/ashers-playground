@@ -47,11 +47,16 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 }
 @media (orientation: landscape) { .home-grid { grid-template-columns: repeat(8, 1fr); padding-top: 22px; width: min(100%, 160vmin); } }
 .tile {
-  aspect-ratio: 1; border-radius: 32%; background: var(--c); box-shadow: 0 8px 0 rgba(0,0,0,.13), inset 0 -10px 0 rgba(0,0,0,.07);
-  display: grid; place-items: center; animation: pop-in .45s cubic-bezier(.3,1.5,.5,1) both; transition: transform .12s;
+  aspect-ratio: 1; border-radius: 32%; background: var(--c); position: relative;
+  background-image: linear-gradient(160deg, rgba(255,255,255,.38) 0%, rgba(255,255,255,0) 45%), radial-gradient(circle at 50% 120%, rgba(0,0,0,.16), transparent 60%);
+  box-shadow: 0 8px 0 rgba(0,0,0,.16), 0 14px 18px rgba(74,63,53,.18), inset 0 -10px 0 rgba(0,0,0,.08), inset 0 4px 0 rgba(255,255,255,.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2%;
+  animation: pop-in .45s cubic-bezier(.3,1.5,.5,1) both; transition: transform .12s;
 }
 .tile:active { transform: scale(.92) translateY(4px); }
-.tile-icon { font-size: clamp(36px, 8vmin, 84px); filter: drop-shadow(0 3px 0 rgba(0,0,0,.12)); }
+.tile-icon { font-size: clamp(30px, 6.6vmin, 70px); line-height: 1; filter: drop-shadow(0 4px 0 rgba(0,0,0,.14)); animation: tile-bob 3.2s ease-in-out infinite; animation-delay: inherit; }
+.tile-name { font-size: clamp(10px, 1.9vmin, 17px); font-weight: 800; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.25); white-space: nowrap; letter-spacing: .01em; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+@keyframes tile-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-3deg); } }
 @keyframes pop-in { from { transform: scale(0); } to { transform: scale(1); } }
 
 /* game stage */
