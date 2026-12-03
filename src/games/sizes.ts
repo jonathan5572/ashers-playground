@@ -1,7 +1,7 @@
 import type { Game } from '../types';
 import { scene } from '../scene';
 import { el, shuffle, pick, makeDraggable, hit, burst } from '../util';
-import { sfx, tone, PENTA } from '../audio';
+import { sfx, tone, PENTA, speak } from '../audio';
 
 const THINGS = ['🐻', '🐘', '🌳', '🏠', '🐟', '🎈', '🍎', '⭐', '🐢', '🚌'];
 
@@ -17,15 +17,15 @@ const css = `
 
 export const sizes: Game = {
   id: 'sizes',
-  name: 'Small to big',
-  guide: 'Drag the things onto the shelf in size order, smallest on the left. It gets harder: more things, then different things in one row, then plain same-size slots so the outline no longer helps, then sometimes biggest first (the dots under the shelf show the direction). Teaches: comparing sizes, ordering.',
+  name: 'Big and small',
+  guide: 'Drag the things onto the shelf in size order. Rounds take turns between smallest first and biggest first; a voice says which, and the dots under the shelf show it. It gets harder: more things, then different things in one row, then plain same-size slots so the outline no longer helps. Teaches: comparing sizes, ordering.',
   icon: '🪜',
   color: '#9fd08a',
   start(stage, api) {
     el('style', '', stage, css);
     const root = el('div', 'sz', stage);
     root.style.background = 'transparent'; scene(stage, 'meadow');
-    let level = 0, alive = true;
+    let level = 0, alive = true, flip = Math.random() < 0.5;
     try { level = Number(localStorage.getItem('ap-lvl-sizes') || 0); } catch { /* */ }
     const saveLevel = () => { try { localStorage.setItem('ap-lvl-sizes', String(level)); } catch { /* */ } };
 
@@ -36,7 +36,7 @@ export const sizes: Game = {
       const n = Math.min(6, 3 + Math.floor(level / 2));
       const mixed = level >= 4;
       const plain = level >= 6;
-      const reverse = level >= 8 && Math.random() < 0.5;
+      const reverse = flip = !flip; // take turns: small to big, then big to small
       const things = mixed ? shuffle(THINGS).slice(0, n) : new Array(n).fill(pick(THINGS));
       const maxS = Math.min(150, (root.clientWidth - 60) / n * 0.8, root.clientHeight * 0.26);
       const sizes = Array.from({ length: n }, (_, i) => maxS * (0.4 + 0.6 * i / (n - 1)));
@@ -47,7 +47,10 @@ export const sizes: Game = {
         sl.style.width = sl.style.height = (plain ? maxS : s) + 'px';
         return sl;
       });
-      el('div', 'sz-arrow', root, reverse ? '⬤ ● •' : '• ● ⬤');
+      // a growing (or shrinking) row of dots shows the direction, and a voice says it
+      const arrow = el('div', 'sz-arrow', root, reverse ? '⬤ ● • ➜' : '• ● ⬤ ➜');
+      arrow.style.fontSize = '34px';
+      speak(reverse ? 'Biggest first!' : 'Smallest first!');
       let wrong = 0;
       const tray = el('div', 'sz-tray', root);
       let left = n;

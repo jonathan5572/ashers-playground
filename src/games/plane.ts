@@ -1,6 +1,6 @@
 import type { Game } from '../types';
 import { setupCanvas, roundRect, cloud } from './canvas';
-import { sfx, tone, PENTA } from '../audio';
+import { sfx, tone, PENTA, speak } from '../audio';
 import { rand, pick, COLORS } from '../util';
 
 type Thing = { kind: 'star' | 'balloon' | 'bird'; x: number; y: number; c: string; got?: number; wob: number };
@@ -9,7 +9,7 @@ type Thing = { kind: 'star' | 'balloon' | 'bird'; x: number; y: number; c: strin
 export const plane: Game = {
   id: 'plane',
   name: 'Plane',
-  guide: 'Hold and drag up or down to steer the plane through stars and balloons. Nothing can go wrong. Teaches: steering and hand-eye coordination; calm play.',
+  guide: 'Hold and drag up or down to steer the plane through stars and balloons. The number at the top counts everything caught, with a cheer every 20. Nothing can go wrong. Teaches: steering and hand-eye coordination; calm play.',
   icon: '✈️',
   color: '#8fd3f0',
   start(stage, api) {
@@ -68,8 +68,8 @@ export const plane: Game = {
           if (o.kind === 'bird') { sfx.boing(); }
           else {
             tone(PENTA[note++ % PENTA.length], 0.4, 'triangle', 0.25);
-            got++;
-            if (got % 12 === 0) api.reward();
+            got++; bump = 1;
+            if (got % 20 === 0) { api.reward(); speak(String(got)); }
           }
         }
         const k = o.got === undefined ? 1 : 1 + o.got * 2;
@@ -94,7 +94,15 @@ export const plane: Game = {
       trail.forEach(p => { ctx.fillStyle = `rgba(255,255,255,${p.a})`; ctx.beginPath(); ctx.arc(p.x, p.y, 7 * u, 0, 7); ctx.fill(); });
 
       drawPlane(ctx, px, pyy, u, tilt, t);
+      // how many he has caught
+      bump = Math.max(0, bump - dt * 4);
+      ctx.save(); ctx.translate(w / 2, 46); ctx.scale(1 + bump * 0.4, 1 + bump * 0.4);
+      ctx.font = `bold ${Math.max(30, 40 * u)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 6; ctx.strokeStyle = '#2f7fb8'; ctx.fillStyle = '#fff';
+      ctx.strokeText(`⭐ ${got}`, 0, 0); ctx.fillText(`⭐ ${got}`, 0, 0);
+      ctx.restore();
     });
+    let bump = 0;
 
     const steer = (e: PointerEvent) => {
       const r = cv.canvas.getBoundingClientRect();
