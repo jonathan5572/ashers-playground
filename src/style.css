@@ -37,15 +37,15 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .mute-btn.off { background: var(--soft); }
 
 /* home */
-.home { display: flex; align-items: center; justify-content: center;
+.home { display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: radial-gradient(circle at 20% 15%, #fff8ec 0, transparent 40%), radial-gradient(circle at 85% 90%, #f5e6c9 0, transparent 45%), var(--bg); }
 .home-grid {
   display: grid; gap: clamp(14px, 2.6vmin, 28px);
   grid-template-columns: repeat(4, 1fr);
-  padding: calc(var(--safe-t) + 80px) 20px calc(var(--safe-b) + 20px);
+  padding: 22px 20px calc(var(--safe-b) + 20px);
   width: min(100%, 132vmin); max-height: 100%;
 }
-@media (orientation: landscape) { .home-grid { grid-template-columns: repeat(8, 1fr); padding-top: calc(var(--safe-t) + 70px); width: min(100%, 160vmin); } }
+@media (orientation: landscape) { .home-grid { grid-template-columns: repeat(8, 1fr); padding-top: 22px; width: min(100%, 160vmin); } }
 .tile {
   aspect-ratio: 1; border-radius: 32%; background: var(--c); box-shadow: 0 8px 0 rgba(0,0,0,.13), inset 0 -10px 0 rgba(0,0,0,.07);
   display: grid; place-items: center; animation: pop-in .45s cubic-bezier(.3,1.5,.5,1) both; transition: transform .12s;
@@ -85,3 +85,9 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .guide-row { display:flex; gap:14px; align-items:flex-start; padding:12px 0; border-top:1px solid #0001; }
 .guide-ic { flex:0 0 48px; height:48px; border-radius:14px; display:grid; place-items:center; font-size:28px; }
 .guide-close { position:sticky; float:right; top:0; width:44px; height:44px; border-radius:50%; background:#efe3cc; font-size:20px; z-index:2; }
+
+.home-title { margin: calc(var(--safe-t) + 14px) 0 0; font-size: clamp(30px, 8vmin, 76px); font-weight: 900; letter-spacing: .01em; white-space: nowrap; text-align: center; line-height: 1;
+  font-family: ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Comic Sans MS', system-ui, sans-serif; }
+.home-title span { display: inline-block; text-shadow: 0 3px 0 rgba(74,63,53,.15); -webkit-text-stroke: 1.5px #fff; paint-order: stroke fill; animation: title-bob 2.4s ease-in-out infinite; }
+.home-title span.sp { width: .3em; }
+@keyframes title-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }

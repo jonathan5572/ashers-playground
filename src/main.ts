@@ -100,6 +100,15 @@ function showHome() {
   clear();
   app.className = 'home';
   topBar(app, false);
+  // a bouncy title, each letter its own color
+  const title = el('h1', 'home-title', app);
+  const cols = ['#ef6461', '#f6a04d', '#e0b52b', '#6cc070', '#55a6e8', '#a17be0', '#f28cc0'];
+  let ci = 0;
+  "Asher's Playground".split('').forEach((ch, i) => {
+    const sp = el('span', ch === ' ' ? 'sp' : '', title, ch === ' ' ? '&nbsp;' : ch);
+    if (ch !== ' ' && ch !== "'") { sp.style.color = cols[ci++ % cols.length]; }
+    sp.style.animationDelay = (i * 0.08) + 's';
+  });
   const grid = el('div', 'home-grid', app);
   GAMES.forEach((g, i) => {
     const t = el('button', 'tile', grid);
