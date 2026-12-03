@@ -9,6 +9,7 @@ import { draw } from './games/draw';
 import { coloring } from './games/coloring';
 import { racing } from './games/racing';
 import { garage } from './games/garage';
+import { tractor } from './games/tractor';
 import { music } from './games/music';
 import { plane } from './games/plane';
 import { people } from './games/people';
@@ -24,11 +25,11 @@ import { tower } from './games/tower';
 import { rocket } from './games/rocket';
 import { machines } from './games/machines';
 
-const GAMES: Game[] = [racing, garage, people, coloring, tracks, parking, rocket, tower, kitchen, hide, sand, draw, machines, bubbles, plane, colorSort, shapes, music, memory, pattern, sizes];
+const GAMES: Game[] = [racing, garage, tractor, people, coloring, tracks, parking, rocket, tower, kitchen, hide, sand, draw, machines, bubbles, plane, colorSort, shapes, music, memory, pattern, sizes];
 
 // short names shown under each home tile
 const LABELS: Record<string, string> = {
-  racing: 'Racing', garage: 'Garage', people: 'Friends', coloring: 'Coloring', tracks: 'Trains', parking: 'Red car', construction: 'Digger', rocket: 'Rocket',
+  racing: 'Racing', garage: 'Garage', tractor: 'Tractor', people: 'Friends', coloring: 'Coloring', tracks: 'Trains', parking: 'Red car', construction: 'Digger', rocket: 'Rocket',
   tower: 'Tower', rescue: 'Rescue', kitchen: 'Kitchen', hide: 'Hide & seek', sand: 'Sand', draw: 'Painting', machines: 'Gears',
   puzzles: 'Puzzles', bubbles: 'Bubbles', plane: 'Plane', colors: 'Colors', shapes: 'Shapes', music: 'Music', memory: 'Memory',
   pattern: 'Patterns', sizes: 'Big & small',
