@@ -8,6 +8,7 @@ import { shapes } from './games/shapes';
 import { draw } from './games/draw';
 import { coloring } from './games/coloring';
 import { racing } from './games/racing';
+import { garage } from './games/garage';
 import { music } from './games/music';
 import { plane } from './games/plane';
 import { people } from './games/people';
@@ -23,11 +24,11 @@ import { tower } from './games/tower';
 import { rocket } from './games/rocket';
 import { machines } from './games/machines';
 
-const GAMES: Game[] = [racing, people, coloring, tracks, parking, rocket, tower, kitchen, hide, sand, draw, machines, bubbles, plane, colorSort, shapes, music, memory, pattern, sizes];
+const GAMES: Game[] = [racing, garage, people, coloring, tracks, parking, rocket, tower, kitchen, hide, sand, draw, machines, bubbles, plane, colorSort, shapes, music, memory, pattern, sizes];
 
 // short names shown under each home tile
 const LABELS: Record<string, string> = {
-  racing: 'Racing', people: 'Friends', coloring: 'Coloring', tracks: 'Trains', parking: 'Red car', construction: 'Digger', rocket: 'Rocket',
+  racing: 'Racing', garage: 'Garage', people: 'Friends', coloring: 'Coloring', tracks: 'Trains', parking: 'Red car', construction: 'Digger', rocket: 'Rocket',
   tower: 'Tower', rescue: 'Rescue', kitchen: 'Kitchen', hide: 'Hide & seek', sand: 'Sand', draw: 'Painting', machines: 'Gears',
   puzzles: 'Puzzles', bubbles: 'Bubbles', plane: 'Plane', colors: 'Colors', shapes: 'Shapes', music: 'Music', memory: 'Memory',
   pattern: 'Patterns', sizes: 'Big & small',
@@ -44,6 +45,10 @@ const api: GameApi = {
     celebrate();
     sfx.yay();
     buzz([30, 60, 30]);
+  },
+  open(id) {
+    const g = GAMES.find(x => x.id === id);
+    if (g) startGame(g);
   },
 };
 
@@ -149,7 +154,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 // No page scrolling or rubber-banding anywhere, except the few strips that are meant to scroll
 document.addEventListener('touchmove', e => {
-  if (!(e.target instanceof Element && e.target.closest('.guide-box, .sb-tray, .pb-opts, .pb-friends, .dr-bottom'))) e.preventDefault();
+  if (!(e.target instanceof Element && e.target.closest('.guide-box, .sb-tray, .pb-opts, .pb-friends, .dr-bottom, .gr-side'))) e.preventDefault();
 }, { passive: false });
 
 // Android back gesture goes home instead of closing the app

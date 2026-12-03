@@ -1,6 +1,8 @@
 export interface GameApi {
   /** Call when a round is finished. Celebrates and sometimes gives a sticker. */
   reward(x?: number, y?: number): void;
+  /** Jump straight to another game (for example from the garage to the race). */
+  open(id: string): void;
 }
 
 export interface Game {
