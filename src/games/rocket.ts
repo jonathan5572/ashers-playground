@@ -1,175 +1,266 @@
 import type { Game } from '../types';
 import { el, rand, COLORS, burst } from '../util';
-import { setupCanvas, roundRect, cloud } from './canvas';
+import { setupCanvas, cloud } from './canvas';
 import { sfx, tone, slide, speak, PENTA } from '../audio';
 
-// Pick a nose, body, fins and engine, then launch. Bigger fuel tanks and engines fly further.
-type Build = { nose: number; body: number; fins: number; engine: number; color: string };
-const NOSES = 3, BODIES = 3, FINS = 3, ENGINES = 3;
-// how high each part setup gets, as a list of places passed on the way up
-const PLACES = [
-  { at: 0.12, name: 'clouds', icon: '☁️' },
-  { at: 0.28, name: 'plane', icon: '✈️' },
-  { at: 0.45, name: 'space', icon: '🛰️' },
-  { at: 0.62, name: 'moon', icon: '🌙' },
-  { at: 0.8, name: 'Mars', icon: '🔴' },
-  { at: 1, name: 'Saturn', icon: '🪐' },
+// Tap the rocket's parts to change them, pick a planet to fly to, steer through space catching stars, land.
+type Build = { nose: number; noseC: number; body: number; fins: number; finC: number; pilot: number };
+const PILOTS = ['🐶', '🐱', '🐰', '🦊', '🐻', '🐼', '🐸', '🐵', '🐧'];
+const NOSES = 4, FINS = 3;
+type Planet = { id: string; name: string; c: string; c2: string; ring?: boolean };
+const PLANETS: Planet[] = [
+  { id: 'moon', name: 'the Moon', c: '#dcdcd6', c2: '#b9b9b0' },
+  { id: 'mars', name: 'Mars', c: '#e0704f', c2: '#b8513a' },
+  { id: 'saturn', name: 'Saturn', c: '#ecc77e', c2: '#cfa255', ring: true },
 ];
 
-function rocketSVG(b: Build, flame = false) {
-  const c = b.color;
-  const bodyH = [70, 95, 120][b.body], bodyW = [44, 50, 56][b.body];
-  const top = 150 - bodyH;
-  const x0 = 50 - bodyW / 2;
+function rocketSVG(b: Build, flame = false, ns = false) {
+  const bc = COLORS[b.body % COLORS.length].hex, nc = COLORS[b.noseC % COLORS.length].hex, fc = COLORS[b.finC % COLORS.length].hex;
   const nose = [
-    `<path d="M${x0} ${top} Q50 ${top - 60} ${x0 + bodyW} ${top}Z" fill="#ef6461"/>`,
-    `<path d="M${x0} ${top} L50 ${top - 46} L${x0 + bodyW} ${top}Z" fill="#f7d046"/>`,
-    `<path d="M${x0} ${top} A${bodyW / 2} ${bodyW / 2} 0 0 1 ${x0 + bodyW} ${top}Z" fill="#a17be0"/><circle cx="50" cy="${top - bodyW / 2 - 6}" r="5" fill="#f7d046"/>`,
-  ][b.nose];
+    `<path d="M25 62 Q50 -4 75 62Z" fill="${nc}"/>`,
+    `<path d="M25 62 L50 4 L75 62Z" fill="${nc}" stroke="${nc}" stroke-width="4" stroke-linejoin="round"/>`,
+    `<path d="M25 62 A25 25 0 0 1 75 62Z" fill="${nc}"/><path d="M50 37V16" stroke="#4a3f35" stroke-width="3"/><circle cx="50" cy="14" r="6" fill="#f7d046"/>`,
+    `<path d="M25 62 Q50 10 75 62Z" fill="${nc}"/><path d="M50 4l4 9 10 1-7.5 6.5 2.5 10-9-5.5-9 5.5 2.5-10L36 14l10-1z" fill="#f7d046"/>`,
+  ][b.nose % NOSES];
   const fins = [
-    `<path d="M${x0} ${150 - 34} L${x0 - 20} 158 L${x0} 150Z M${x0 + bodyW} ${150 - 34} L${x0 + bodyW + 20} 158 L${x0 + bodyW} 150Z" fill="#55a6e8"/>`,
-    `<path d="M${x0} ${150 - 50} Q${x0 - 34} 150 ${x0 - 22} 166 L${x0} 150Z M${x0 + bodyW} ${150 - 50} Q${x0 + bodyW + 34} 150 ${x0 + bodyW + 22} 166 L${x0 + bodyW} 150Z" fill="#6cc070"/>`,
-    `<rect x="${x0 - 16}" y="${150 - 40}" width="16" height="46" rx="6" fill="#f6a04d"/><rect x="${x0 + bodyW}" y="${150 - 40}" width="16" height="46" rx="6" fill="#f6a04d"/>`,
-  ][b.fins];
-  const engW = [22, 30, 38][b.engine];
-  const engine = `<path d="M${50 - engW / 2} 150 H${50 + engW / 2} L${50 + engW / 2 + 6} 166 H${50 - engW / 2 - 6}Z" fill="#6b7280"/>`;
-  const fire = flame ? `<path d="M${50 - engW / 2} 166 Q50 ${210 + b.engine * 20} ${50 + engW / 2} 166Z" fill="#f6a04d"/><path d="M${50 - engW / 4} 166 Q50 ${190 + b.engine * 12} ${50 + engW / 4} 166Z" fill="#f7d046"/>` : '';
-  const body = `<rect x="${x0}" y="${top}" width="${bodyW}" height="${bodyH}" rx="10" fill="${c}"/><circle cx="50" cy="${top + bodyH * 0.35}" r="${bodyW * 0.22}" fill="#cfeefc" stroke="#fff" stroke-width="4"/>` +
-    (b.body > 0 ? `<rect x="${x0}" y="${top + bodyH * 0.7}" width="${bodyW}" height="6" fill="#fff8"/>` : '');
-  return `<svg viewBox="0 -20 100 ${b.engine > 1 ? 260 : 240}">${fire}${fins}${engine}${body}${nose}</svg>`;
+    `<path d="M25 112 L4 162 L25 150Z M75 112 L96 162 L75 150Z" fill="${fc}" stroke="${fc}" stroke-width="4" stroke-linejoin="round"/>`,
+    `<path d="M25 100 Q-6 140 6 168 L25 150Z M75 100 Q106 140 94 168 L75 150Z" fill="${fc}"/>`,
+    `<rect x="6" y="104" width="19" height="58" rx="9" fill="${fc}"/><rect x="75" y="104" width="19" height="58" rx="9" fill="${fc}"/><path d="M8 162h15l3 8H5zM77 162h15l3 8H74z" fill="#6b7280"/>`,
+  ][b.fins % FINS];
+  const fire = flame ? `<path d="M34 168 Q50 230 66 168Z" fill="#f6a04d"/><path d="M41 168 Q50 205 59 168Z" fill="#f7d046"/>` : '';
+  const body = `<rect x="25" y="58" width="50" height="96" rx="12" fill="${bc}"/><rect x="25" y="128" width="50" height="7" fill="#ffffff66"/><rect x="31" y="64" width="7" height="54" rx="3.5" fill="#ffffff44"/>`;
+  const win = `<circle cx="50" cy="93" r="17" fill="#cfeefc" stroke="#fff" stroke-width="5"/><text x="50" y="94" font-size="21" text-anchor="middle" dominant-baseline="central">${PILOTS[b.pilot % PILOTS.length]}</text>`;
+  const engine = `<path d="M36 152 H64 L69 170 H31Z" fill="#6b7280"/>`;
+  return `<svg ${ns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}viewBox="-4 -2 108 ${flame ? 236 : 176}">${fire}<g data-part="fins">${fins}</g><g data-part="engine">${engine}</g><g data-part="body">${body}</g><g data-part="nose">${nose}</g><g data-part="pilot">${win}</g></svg>`;
+}
+
+function planetSVG(p: Planet) {
+  const marks = p.id === 'moon' ? '<circle cx="38" cy="40" r="7" fill="#c4c4bc"/><circle cx="62" cy="58" r="10" fill="#c4c4bc"/><circle cx="44" cy="66" r="5" fill="#c4c4bc"/>'
+    : p.id === 'mars' ? '<path d="M28 44 Q50 36 72 46" stroke="#c45a40" stroke-width="5" fill="none"/><circle cx="60" cy="62" r="6" fill="#c45a40"/>'
+    : '<path d="M24 44 Q50 38 76 44M22 56 Q50 50 78 56" stroke="#dcae66" stroke-width="5" fill="none"/>';
+  const ring = p.ring ? '<ellipse cx="50" cy="52" rx="46" ry="11" fill="none" stroke="#b98b4a" stroke-width="6" transform="rotate(-14 50 52)"/>' : '';
+  return `<svg viewBox="0 0 100 100"><circle cx="50" cy="52" r="30" fill="${p.c}"/>${marks}${ring}</svg>`;
 }
 
 const css = `
-.rk { position:absolute; inset:0; display:grid; grid-template-columns: 1fr 1.2fr; background: linear-gradient(#bfe6f8, #fdf1d8); padding: calc(var(--safe-t) + 76px) 14px calc(var(--safe-b) + 12px); gap:12px; }
-.rk-pad { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; position:relative; }
-.rk-pad svg { height:100%; max-height:100%; }
-.rk-ground { width:80%; height:16px; background:#9aa7b8; border-radius:8px; }
-.rk-opts { display:flex; flex-direction:column; justify-content:center; gap:10px; min-height:0; }
-.rk-row { display:flex; gap:8px; flex-wrap:wrap; }
-.rk-o { width:clamp(52px,9vmin,80px); aspect-ratio:1; border-radius:18px; background:#fff; box-shadow: 0 4px 0 #0001; overflow:hidden; display:grid; place-items:center; }
-.rk-o svg { width:100%; height:100%; }
-.rk-o.sel { box-shadow: 0 0 0 4px #f6a04d; }
-.rk-c { width:clamp(40px,7vmin,60px); aspect-ratio:1; border-radius:50%; }
-.rk-c.sel { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #f6a04d; }
-.rk-go { align-self:flex-start; height:clamp(70px,12vmin,100px); padding:0 26px; border-radius:50px; background:#ef6461; box-shadow: inset 0 -6px 0 #0002, 0 5px 0 #0002; display:flex; align-items:center; gap:10px; font-size:clamp(36px,6vmin,54px); }
-.rk-best { display:flex; gap:6px; font-size:28px; align-items:center; min-height:34px; }
-.rk-best i { opacity:.25; font-style:normal; } .rk-best i.on { opacity:1; }
-.rk-fly { position:absolute; inset:0; z-index:4; }
-@media (orientation: portrait) { .rk { grid-template-columns: 1fr; grid-template-rows: 40% 1fr; } }
+.rk { position:absolute; inset:0; display:flex; align-items:stretch; background: linear-gradient(#bfe6f8, #fdf1d8); padding: calc(var(--safe-t) + 72px) 14px calc(var(--safe-b) + 14px); gap:2vmin; }
+.rk-pad { flex:1.3; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:0; position:relative; }
+.rk-ship { flex:1; min-height:0; width:100%; display:flex; justify-content:center; align-items:flex-end; transition: transform .2s; }
+.rk-ship svg { height:100%; max-width:100%; overflow:visible; }
+.rk-ship [data-part] { cursor:pointer; transform-box: fill-box; transform-origin: center; }
+.rk-ship [data-part].boop { animation: rk-boop .35s cubic-bezier(.3,1.6,.5,1); }
+@keyframes rk-boop { 40% { transform: scale(1.15); } }
+.rk-ground { width:70%; height:18px; background:#9aa7b8; border-radius:9px; flex:0 0 auto; }
+.rk-hint { position:absolute; font-size:clamp(40px,7vmin,64px); pointer-events:none; animation: rk-hint 1.2s ease-in-out infinite; }
+@keyframes rk-hint { 50% { transform: translate(-8px,-10px); } }
+.rk-go { flex:1; display:flex; justify-content:center; align-items:center; gap:2vmin; flex-wrap:wrap; align-content:center; }
+.rk-p { width:clamp(96px,22vmin,190px); aspect-ratio:1; border-radius:50%; background:#ffffffaa; box-shadow: 0 6px 0 #0001; display:grid; place-items:center; position:relative; animation: rk-float 3s ease-in-out infinite; }
+.rk-p:nth-child(2) { animation-delay:-1s; } .rk-p:nth-child(3) { animation-delay:-2s; }
+@keyframes rk-float { 50% { transform: translateY(-8px); } }
+.rk-p svg { width:92%; height:92%; }
+.rk-p b { position:absolute; right:-4px; bottom:-4px; font-size:clamp(24px,4.5vmin,40px); }
+.rk-fly { position:absolute; inset:0; z-index:4; touch-action:none; }
+@media (orientation: portrait) { .rk { flex-direction:column; } .rk-go { flex:0 0 auto; } .rk-p { width:clamp(80px,26vw,150px); } }
 `;
 
 export const rocket: Game = {
   id: 'rocket',
-  name: 'Rocket builder',
-  guide: 'Pick a nose, a body (bigger body = more fuel), fins (steadier) and an engine (bigger = more push), and a color. Press the red launch button for a countdown and lift off. The rocket flies up past clouds, planes, space, the moon, Mars and Saturn; how far it gets depends on the parts. The row of pictures shows the furthest places reached so far. Teaches: trying, comparing and improving designs.',
+  name: 'Rocket trip',
+  guide: 'Tap any part of the rocket to change it: the nose, the body color, the fins, the pilot in the window, or the engine for a puff of fire. Then tap a planet (Moon, Mars or Saturn) to launch there after a spoken countdown. While flying, he slides a finger left and right to steer and catch stars. The rocket lands on the planet and the pilot hops out to say hello. Teaches: making choices, steering, counting stars.',
   icon: '🚀',
   color: '#2c3a66',
   start(stage, api) {
     el('style', '', stage, css);
     const root = el('div', 'rk', stage);
     const pad = el('div', 'rk-pad', root);
-    const padRocket = el('div', '', pad);
-    padRocket.style.flex = '1'; padRocket.style.minHeight = '0'; padRocket.style.display = 'flex'; padRocket.style.justifyContent = 'center';
+    const ship = el('div', 'rk-ship', pad);
     el('div', 'rk-ground', pad);
-    const opts = el('div', 'rk-opts', root);
-    let b: Build = { nose: 0, body: 0, fins: 0, engine: 0, color: COLORS[4].hex };
-    let best = -1, flying = false, alive = true, stopFly: (() => void) | null = null;
-    try { best = Number(localStorage.getItem('ap-rocket-best') ?? -1); } catch { /* */ }
+    const hint = el('div', 'rk-hint', pad, '👆');
+    const go = el('div', 'rk-go', root);
+    const b: Build = { nose: 0, noseC: 0, body: 4, fins: 0, finC: 3, pilot: 0 };
+    let flying = false, alive = true, stopFly: (() => void) | null = null, taps = 0;
 
-    const draw = () => { padRocket.innerHTML = rocketSVG(b); };
-    function drawOpts() {
-      opts.innerHTML = '';
-      const parts: [keyof Build, number][] = [['nose', NOSES], ['body', BODIES], ['fins', FINS], ['engine', ENGINES]];
-      parts.forEach(([key, n]) => {
-        const row = el('div', 'rk-row', opts);
-        for (let i = 0; i < n; i++) {
-          const preview = { ...b, [key]: i } as Build;
-          const bt = el('button', 'rk-o' + (b[key] === i ? ' sel' : ''), row, rocketSVG(preview, key === 'engine'));
-          bt.addEventListener('click', () => { (b as any)[key] = i; tone(PENTA[i * 2 + 2], 0.2, 'triangle', 0.2); draw(); drawOpts(); });
-        }
-      });
-      const crow = el('div', 'rk-row', opts);
-      COLORS.forEach(c => {
-        const bt = el('button', 'rk-c' + (b.color === c.hex ? ' sel' : ''), crow);
-        bt.style.background = c.hex;
-        bt.addEventListener('click', () => { b.color = c.hex; sfx.tap(); draw(); drawOpts(); });
-      });
-      const go = el('button', 'rk-go', opts, '🚀');
-      go.addEventListener('click', launch);
-      const bestRow = el('div', 'rk-best', opts);
-      PLACES.forEach((p, i) => el('i', i <= best ? 'on' : '', bestRow, p.icon));
-    }
-
-    async function launch() {
+    const draw = (boop?: string) => {
+      ship.innerHTML = rocketSVG(b);
+      if (boop) ship.querySelector(`[data-part="${boop}"]`)?.classList.add('boop');
+    };
+    const placeHint = () => {
+      const r = pad.getBoundingClientRect(), s = ship.querySelector('svg')?.getBoundingClientRect();
+      if (!s) return;
+      hint.style.left = (s.left - r.left + s.width * 0.55) + 'px'; hint.style.top = (s.top - r.top + s.height * 0.12) + 'px';
+    };
+    ship.addEventListener('click', e => {
       if (flying) return;
-      flying = true;
-      // how far this rocket goes: fuel and engine matter most, fins keep it steady, a little luck
-      const power = (b.body + 1) * 0.5 + (b.engine + 1) * 0.45 + (b.fins === 1 ? 0.25 : b.fins === 2 ? 0.15 : 0.1) + (b.nose === 0 ? 0.1 : 0.05);
-      const reach = Math.min(1, Math.max(0.15, power / 3.2 + rand(-0.06, 0.06)));
-      for (const n of [3, 2, 1]) { speak(String(n)); tone(PENTA[3], 0.2, 'square', 0.06); await new Promise(r => setTimeout(r, 900)); if (!alive) return; }
+      const part = (e.target as Element).closest('[data-part]')?.getAttribute('data-part');
+      if (!part) return;
+      if (part === 'nose') { b.nose++; if (b.nose % NOSES === 0) b.noseC++; }
+      else if (part === 'body') b.body++;
+      else if (part === 'fins') { b.fins++; b.finC++; }
+      else if (part === 'pilot') { b.pilot++; speak('Hello!'); }
+      if (part === 'engine') {
+        slide(90, 240, 0.5, 'sawtooth', 0.06);
+        ship.innerHTML = rocketSVG(b, true);
+        setTimeout(() => { if (!flying) draw(); }, 450);
+      } else { tone(PENTA[(taps % 6) + 3], 0.2, 'triangle', 0.2); draw(part); }
+      burst(e.clientX, e.clientY, undefined, 6);
+      if (++taps >= 2) hint.remove();
+    });
+    PLANETS.forEach(p => {
+      const bt = el('button', 'rk-p', go, planetSVG(p) + '<b>🚀</b>');
+      bt.setAttribute('aria-label', p.name);
+      bt.addEventListener('click', () => launch(p));
+    });
+    draw();
+    requestAnimationFrame(placeHint);
+    window.addEventListener('resize', placeHint);
+
+    async function launch(dest: Planet) {
+      if (flying) return;
+      flying = true; hint.remove(); sfx.tap();
+      for (const n of [3, 2, 1]) {
+        speak(String(n)); tone(PENTA[3 + (3 - n)], 0.2, 'square', 0.06);
+        ship.style.transform = `translateX(${n % 2 ? 3 : -3}px)`;
+        await new Promise(r => setTimeout(r, 900)); if (!alive) return;
+      }
+      ship.style.transform = '';
       speak('Blast off!');
-      const fly = el('div', 'rk-fly', root);
-      const svgImg = new Image();
-      svgImg.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(rocketSVG(b, true).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
-      let alt = 0, vel = 0, t0 = 0, passed = -1, phase: 'up' | 'coast' | 'down' = 'up';
-      const stars = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), r: rand(1, 2.5) }));
-      const clouds = Array.from({ length: 10 }, (_, i) => ({ x: Math.random(), a: 0.04 + i * 0.012, s: rand(0.8, 1.6) }));
-      slide(80, 300, 2.5, 'sawtooth', 0.05);
-      const cv = setupCanvas(fly, (ctx, w, h, dt) => {
-        t0 += dt;
-        // up with the engine, then coast, then float back down on a parachute
-        if (phase === 'up') { vel = Math.min(0.35, vel + dt * 0.25); if (alt >= reach * 0.85) phase = 'coast'; }
-        else if (phase === 'coast') { vel = Math.max(0, vel - dt * 0.25); if (vel === 0) { phase = 'down'; slide(500, 250, 1, 'sine', 0.1); } }
-        else vel = -0.5;
-        alt = Math.max(0, alt + vel * dt * 0.6);
-        const sky = Math.min(1, alt / 0.45);
-        const top = mix('#bfe6f8', '#0b1030', sky), bot = mix('#fdf1d8', '#1d2450', sky);
-        const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, top); g.addColorStop(1, bot);
+      fly(dest);
+    }
+
+    function fly(dest: Planet) {
+      const layer = el('div', 'rk-fly', root);
+      const img = new Image();
+      img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(rocketSVG(b, true, true));
+      const pilot = PILOTS[b.pilot % PILOTS.length];
+      const TRAVEL = 22; // seconds of flying before landing starts
+      let t = 0, rx = 0.5, aim = 0.5, caught = 0, phase: 'fly' | 'land' | 'here' = 'fly', landT = 0, spawn = 0, said = false, finished = false;
+      const starsBg = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: rand(0.8, 2.2), z: rand(0.3, 1) }));
+      const clouds = Array.from({ length: 6 }, () => ({ x: Math.random(), y: rand(0.1, 1.2), s: rand(0.9, 1.6) }));
+      const pickups: { x: number; y: number; big: boolean; got: number; wob: number }[] = [];
+      slide(80, 260, 2.5, 'sawtooth', 0.05);
+      const cv = setupCanvas(layer, (ctx, w, h, dt) => {
+        t += dt;
+        const u = Math.min(w, h) / 600;
+        const space = Math.min(1, t / 5);
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, mix('#bfe6f8', '#0b1030', space)); g.addColorStop(1, mix('#fdf1d8', '#232a5a', space));
         ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-        const span = h * 6; // altitude 1 = this many pixels
-        const camY = alt * span;
-        if (sky > 0.3) { ctx.fillStyle = `rgba(255,255,255,${(sky - 0.3)})`; stars.forEach(s => { ctx.beginPath(); ctx.arc(s.x * w, ((s.y * h + camY * 0.05) % h), s.r, 0, 7); ctx.fill(); }); }
-        ctx.fillStyle = '#ffffffcc';
-        clouds.forEach(c => { const y = h * 0.8 - (c.a * span - camY); if (y > -80 && y < h + 80) cloud(ctx, c.x * w - 60, y, c.s); });
-        // places along the way
-        PLACES.forEach((p, i) => {
-          const y = h * 0.8 - (p.at * span - camY);
-          if (y > -80 && y < h + 80) {
-            ctx.font = `${i >= 3 ? 90 : 56}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(p.icon, i % 2 ? w * 0.22 : w * 0.78, y);
-          }
-          if (alt >= p.at && passed < i) { passed = i; tone(PENTA[4 + i], 0.4, 'triangle', 0.22); }
-        });
-        // ground
-        const gy = h * 0.8 + camY;
-        if (gy < h + 40) { ctx.fillStyle = '#8fc77c'; ctx.fillRect(0, gy + 40, w, h); ctx.fillStyle = '#9aa7b8'; roundRect(ctx, w / 2 - 80, gy + 30, 160, 14, 6); ctx.fill(); }
-        // the rocket stays near the middle of the screen
-        const ry = Math.min(gy - 10, h * 0.5);
-        const rh = Math.min(h * 0.32, 260), rw = rh * 100 / 260;
-        ctx.save(); ctx.translate(w / 2, ry);
-        if (phase === 'down') {
-          ctx.rotate(Math.sin(t0 * 2) * 0.08);
-          ctx.fillStyle = '#ef6461'; ctx.beginPath(); ctx.arc(0, -rh * 0.75, rw * 0.9, Math.PI, 0); ctx.fill();
-          ctx.strokeStyle = '#4a3f35'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-rw * 0.9, -rh * 0.75); ctx.lineTo(0, -rh * 0.3); ctx.lineTo(rw * 0.9, -rh * 0.75); ctx.stroke();
-        } else ctx.rotate(Math.sin(t0 * 20) * (b.fins === 0 ? 0.04 : 0.015));
-        if (svgImg.complete) ctx.drawImage(svgImg, -rw / 2, -rh * 0.55, rw, rh);
+        const speed = phase === 'fly' ? Math.min(1, t / 2) : phase === 'land' ? Math.max(0, 1 - landT) : 0;
+        // background stars stream past
+        ctx.fillStyle = `rgba(255,255,255,${space})`;
+        starsBg.forEach(s => { s.y += dt * 0.25 * s.z * speed; if (s.y > 1) { s.y -= 1; s.x = Math.random(); } ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, 7); ctx.fill(); });
+        // a few clouds whoosh past at the start
+        ctx.fillStyle = '#ffffffdd';
+        clouds.forEach(c => { c.y += dt * 0.5 * speed; if (c.y < 1.4) cloud(ctx, c.x * w - 60, c.y * h - 200, c.s * 1.4); });
+
+        // the planet grows into view, then fills the bottom of the screen for landing
+        const surface = h * 0.8;
+        if (t > TRAVEL - 5) {
+          const k = Math.min(1, (t - (TRAVEL - 5)) / 8);
+          const e = k * k * (3 - 2 * k);
+          const pr = 50 * u + e * Math.max(w, h) * 0.9;
+          const pcy = (1 - e) * (h * 0.14) + e * (surface + pr);
+          drawPlanet(ctx, dest, w / 2, pcy, pr);
+        }
+
+        // stars to catch while flying
+        if (phase === 'fly' && t > 2.5 && t < TRAVEL - 3) {
+          spawn -= dt;
+          if (spawn <= 0) { spawn = rand(0.45, 0.8); pickups.push({ x: rand(0.1, 0.9), y: -0.05, big: Math.random() < 0.12, got: -1, wob: rand(0, 6) }); }
+        }
+        const shipY = h * 0.72;
+        const rh = Math.min(h * 0.3, 300 * u), rw = rh * 108 / 236;
+        for (let i = pickups.length - 1; i >= 0; i--) {
+          const p = pickups[i];
+          if (p.got < 0) {
+            p.y += dt * 0.22 * Math.max(speed, 0.3);
+            const px = p.x * w, py = p.y * h;
+            if (Math.abs(px - rx * w) < rw * 0.8 && Math.abs(py - (shipY - rh * 0.35)) < rh * 0.45) {
+              p.got = 0; caught += p.big ? 3 : 1;
+              tone(PENTA[(caught % 7) + 3], 0.25, 'sine', 0.2); if (p.big) sfx.sparkle();
+            }
+          } else p.got += dt;
+          if (p.y > 1.1 || p.got > 0.5) { pickups.splice(i, 1); continue; }
+          const k = p.got < 0 ? 1 : 1 + p.got * 3;
+          ctx.globalAlpha = p.got < 0 ? 1 : Math.max(0, 1 - p.got * 2);
+          starPath(ctx, p.x * w + Math.sin(t * 2 + p.wob) * 8, p.y * h, (p.big ? 40 : 26) * u * k, t * (p.big ? 1.5 : 0.6) + p.wob);
+          ctx.fillStyle = p.big ? '#ffd23f' : '#f7d046'; ctx.fill();
+          ctx.strokeStyle = '#fff6'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        if (phase === 'fly' && t > TRAVEL) { phase = 'land'; aim = 0.5; slide(300, 120, 2, 'sine', 0.08); }
+        if (phase === 'land') { landT += dt / 3; if (landT >= 1) { phase = 'here'; landT = 0; tone(160, 0.3, 'sine', 0.3); } }
+        // the rocket follows the finger sideways, and settles onto the planet when landing
+        rx += (aim - rx) * Math.min(1, dt * 6);
+        const ry = phase === 'fly' ? shipY + Math.sin(t * 3) * 4 : phase === 'land' ? shipY + (surface - shipY) * landT : surface;
+        ctx.save(); ctx.translate(rx * w, ry); ctx.rotate((aim - rx) * 0.8);
+        if (img.complete) {
+          // the engine's bottom is at ry; once landed the flame is clipped away
+          if (phase === 'here') { ctx.beginPath(); ctx.rect(-rw, -rh * 1.2, rw * 2, rh * 1.2); ctx.clip(); }
+          ctx.drawImage(img, -rw / 2, -rh * 0.74, rw, rh);
+        }
         ctx.restore();
-        if (phase === 'down' && alt <= 0) {
-          cv.stop(); fly.remove(); flying = false;
-          const newBest = passed > best;
-          if (newBest) { best = passed; try { localStorage.setItem('ap-rocket-best', String(best)); } catch { /* */ } }
-          if (passed >= 0) speak(`We reached the ${PLACES[passed].name}!`);
-          if (newBest || passed >= 3) api.reward(); else sfx.yay();
-          drawOpts();
+        // star counter
+        ctx.font = `bold ${44 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff'; ctx.fillText(`⭐ ${caught}`, w / 2, 44);
+
+        if (phase === 'here') {
+          landT += dt;
+          // the pilot hops out and waves, a flag pops up
+          const hop = Math.min(1, landT * 1.5);
+          const jx = rx * w + rw * 1.0 * hop, jy = surface - 40 * u - Math.sin(hop * Math.PI) * 90 * u - (hop >= 1 ? Math.abs(Math.sin(landT * 5)) * 16 * u : 0);
+          ctx.font = `${90 * u}px system-ui`; ctx.fillText(pilot, jx, jy);
+          if (landT > 0.6) { ctx.font = `${80 * u}px system-ui`; ctx.fillText('🚩', rx * w - rw * 1.1, surface - 40 * u); }
+          if (!said && landT > 0.8) {
+            said = true;
+            speak(`We landed on ${dest.name}!`);
+            const r = cv.canvas.getBoundingClientRect();
+            api.reward(r.left + jx, r.top + jy);
+          }
+          if (landT > 7) done();
         }
       });
+      const steer = (e: PointerEvent) => { if (phase === 'fly') { const r = cv.canvas.getBoundingClientRect(); aim = Math.min(0.92, Math.max(0.08, (e.clientX - r.left) / r.width)); } };
+      layer.addEventListener('pointerdown', e => { steer(e); if (phase === 'here' && landT > 3) done(); });
+      layer.addEventListener('pointermove', steer);
+      function done() {
+        if (finished) return; finished = true;
+        cv.stop(); layer.remove(); flying = false; stopFly = null; draw(); sfx.whoosh();
+      }
       stopFly = () => cv.stop();
-      void burst;
     }
-    draw(); drawOpts();
-    return () => { alive = false; stopFly?.(); };
+
+    return () => { alive = false; stopFly?.(); window.removeEventListener('resize', placeHint); };
   },
 };
+
+function drawPlanet(ctx: CanvasRenderingContext2D, p: Planet, x: number, y: number, r: number) {
+  const ring = (from: number, to: number) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.25); ctx.strokeStyle = '#b98b4a'; ctx.lineWidth = r * 0.12;
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.6, r * 0.38, 0, from, to); ctx.stroke(); ctx.restore();
+  };
+  if (p.ring) ring(Math.PI, Math.PI * 2);
+  ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.fillStyle = p.c2;
+  const spots = p.id === 'moon' ? [[-0.4, -0.5, 0.16], [0.3, -0.7, 0.1], [0.5, -0.3, 0.2], [-0.1, -0.88, 0.07], [-0.6, -0.15, 0.1]]
+    : p.id === 'mars' ? [[-0.3, -0.6, 0.18], [0.4, -0.5, 0.12], [0.1, -0.88, 0.06]] : [];
+  spots.forEach(([dx, dy, s]) => { ctx.beginPath(); ctx.arc(x + dx * r, y + dy * r, s * r, 0, 7); ctx.fill(); });
+  if (p.id === 'saturn') {
+    ctx.strokeStyle = p.c2; ctx.lineWidth = r * 0.06;
+    [-0.6, -0.3].forEach(k => { ctx.beginPath(); ctx.ellipse(x, y + k * r, r * Math.sqrt(1 - k * k) * 0.98, r * 0.1, 0, 0, Math.PI); ctx.stroke(); });
+    ring(0, Math.PI);
+  }
+}
+
+function starPath(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, a: number) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rr = i % 2 ? r * 0.48 : r, an = a + i * Math.PI / 5 - Math.PI / 2;
+    ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr);
+  }
+  ctx.closePath();
+}
 
 function mix(a: string, b: string, k: number) {
   const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
