@@ -1,5 +1,5 @@
 import type { Game } from '../types';
-import { el, COLORS, burst } from '../util';
+import { el, COLORS, burst, buzz } from '../util';
 import { setupCanvas, roundRect } from './canvas';
 import { sfx, tone, PENTA, speak } from '../audio';
 
@@ -7,7 +7,7 @@ import { sfx, tone, PENTA, speak } from '../audio';
 type Kind = 'straight' | 'curve' | 'switch';
 type Piece = { kind: Kind; rot: number; state: number; m?: number; g?: number }; // m: mirrored switch, g: switches that flip together
 type Train = { x: number; y: number; inE: number; outE: number; t: number; color: string; trail: { x: number; y: number }[]; boost: number };
-type Tool = Kind | 'train' | 'erase';
+type Tool = Kind | 'train';
 
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0]; // N E S W
 
@@ -38,20 +38,26 @@ const ICON: Record<Tool, string> = {
   curve: '<svg viewBox="0 0 48 48"><path d="M24 46Q24 24 46 24" fill="none" stroke="#8a5a3b" stroke-width="18" stroke-dasharray="4 5"/><path d="M24 46Q24 24 46 24" fill="none" stroke="#8d97a5" stroke-width="12"/><path d="M24 46Q24 24 46 24" fill="none" stroke="#fff" stroke-width="6"/></svg>',
   switch: '<svg viewBox="0 0 48 48"><g fill="none"><path d="M24 46V2M24 46Q24 24 46 24" stroke="#8a5a3b" stroke-width="18" stroke-dasharray="4 5"/><path d="M24 46V2M24 46Q24 24 46 24" stroke="#8d97a5" stroke-width="12"/><path d="M24 46V2M24 46Q24 24 46 24" stroke="#fff" stroke-width="6"/></g><circle cx="12" cy="38" r="7" fill="#f7d046" stroke="#e0a92b" stroke-width="2"/></svg>',
   train: '<svg viewBox="0 0 48 48"><rect x="6" y="16" width="26" height="20" rx="5" fill="#ef6461"/><rect x="26" y="8" width="16" height="28" rx="5" fill="#d94f4c"/><rect x="29" y="12" width="10" height="9" rx="2" fill="#cfeefc"/><rect x="10" y="8" width="6" height="10" rx="2" fill="#4a3f35"/><circle cx="14" cy="38" r="5" fill="#4a3f35"/><circle cx="34" cy="38" r="5" fill="#4a3f35"/></svg>',
-  erase: '<svg viewBox="0 0 48 48"><rect x="10" y="14" width="28" height="20" rx="5" fill="#f28cc0" transform="rotate(-25 24 24)"/><rect x="10" y="14" width="11" height="20" rx="4" fill="#fff" transform="rotate(-25 24 24)"/></svg>',
 };
 
 const css = `
 .tk-pal { position:absolute; left:0; right:0; bottom:calc(var(--safe-b) + 10px); height:84px; display:flex; justify-content:center; gap:clamp(8px,2vw,18px); z-index:3; }
 .tk-b { width:clamp(62px,11vmin,84px); height:clamp(62px,11vmin,84px); border-radius:22px; background:#ffffffaa; display:grid; place-items:center; transition: transform .15s; }
 .tk-b svg { width:74%; height:74%; }
-.tk-b.sel { background:#fff; transform: translateY(-6px); box-shadow: var(--shadow); }
+.tk-b { background:#fff; }
+.tk-ghost { position:fixed; z-index:60; transform:translate(-50%,-50%) scale(1.1); pointer-events:none; filter: drop-shadow(0 12px 10px #0004); }
+.tk-ghost svg { width:100%; height:100%; }
+.tk-pop { position:absolute; z-index:4; display:flex; gap:10px; transform:translate(-50%,-100%) scale(0); transform-origin: 50% 100%; transition: transform .2s cubic-bezier(.3,1.6,.5,1); pointer-events:none; }
+.tk-pop.on { transform:translate(-50%,-100%) scale(1); pointer-events:auto; }
+.tk-pb { width:58px; height:58px; border-radius:50%; display:grid; place-items:center; box-shadow: 0 5px 0 #0002, 0 8px 14px #0003; }
+.tk-pb svg { width:30px; height:30px; }
+.tk-pb.rot { background:#55a6e8; } .tk-pb.del { background:#ef6461; }
 `;
 
 export const tracks: Game = {
   id: 'tracks',
   name: 'Train tracks',
-  guide: 'It starts with a railway ready to play: a big loop, a bypass track at the top and a siding to a little station at the bottom. Each switch has a round sign with an arrow; tap the sign (or the switch) to change which way the next train goes. Tap a train to make it toot and hurry. To build: pick straight, curve or switch at the bottom and tap the grass; pieces turn to join up on their own, and tapping a straight or curve again turns it. Red bars mark dead ends, where trains gently reverse. The train button adds a train (up to 4) and the eraser removes pieces. Teaches: cause and effect, planning, spatial thinking.',
+  guide: 'The grass starts empty. He drags track pieces (straight, curve, switch) from the bottom onto the grass; they turn by themselves to join up with what is there. Tapping a placed piece shows two buttons: the blue one turns it, the red X removes it. Drag the train onto any track to add it (up to 4); tap a train to make it toot and hurry. A switch has a round sign with an arrow; tapping the sign changes which way trains go. Red bars mark dead ends, where trains gently reverse. Teaches: planning, cause and effect, spatial thinking.',
   icon: '🛤️',
   color: '#c99b6b',
   start(stage, api) {
@@ -59,9 +65,10 @@ export const tracks: Game = {
     let COLS = 8, ROWS = 6, S = 80, ox = 0, oy = 0;
     let grid: (Piece | null)[] = [];
     const trains: Train[] = [];
-    let tool: Tool = 'straight';
+    let hover: { x: number; y: number } | null = null;
+    const pops: { x: number; y: number; t: number }[] = [];
     let placedCount = 0, built = false, alive = true, flipped = false;
-    let station: { x: number; y: number } | null = null, hintAt: { x: number; y: number } | null = null;
+    let hintAt: { x: number; y: number } | null = null;
     // flip a switch and any switch paired with it
     function flip(p: Piece) {
       const ns = p.state ^ 1;
@@ -108,29 +115,8 @@ export const tracks: Game = {
       ox = (w - COLS * S) / 2; oy = 74 + (avail - 70 - ROWS * S) / 2;
       if (!built) {
         built = true;
-        // a ready-made railway: a big loop, a bypass track on top and a siding to a station at the bottom
-        const put = (x: number, y: number, kind: Kind, rot: number, m = 0, g = 0) => { if (x >= 0 && y >= 0 && x < COLS && y < ROWS) grid[y * COLS + x] = { kind, rot, state: 0, m, g }; };
-        const full = COLS >= 8 && ROWS >= 5;
-        const Wd = Math.min(COLS, full ? 10 : 8), L = Math.floor((COLS - Wd) / 2), R = L + Wd - 1;
-        const Hn = full ? 5 : Math.min(ROWS, 4), T = Math.floor((ROWS - Hn) / 2), B = T + Hn - 2;
-        for (let x = L + 1; x < R; x++) { put(x, T, 'straight', 1); put(x, B, 'straight', 1); }
-        for (let y = T + 1; y < B; y++) { put(L, y, 'straight', 0); put(R, y, 'straight', 0); }
-        put(L, T, 'curve', 0); put(R, T, 'curve', 1); put(R, B, 'curve', 2); put(L, B, 'curve', 3);
-        if (full) {
-          // bypass: a switch splits off at a, runs along the row below, and joins again at b
-          const a = L + 2, b = R - 2;
-          put(a, T, 'switch', 1, 0, 1); put(b, T, 'switch', 3, 1, 1);
-          put(a, T + 1, 'curve', 3); put(b, T + 1, 'curve', 2);
-          for (let x = a + 1; x < b; x++) put(x, T + 1, 'straight', 1);
-        }
-        // siding down to the station
-        const sx = Math.floor((L + R) / 2) + (full ? 0 : 0);
-        put(sx, B, 'switch', 3, 1, 2);
-        put(sx, B + 1, 'straight', 0);
-        station = { x: sx, y: B + 1 };
-        addTrain(L + 1, T, 3);
-        hintAt = full ? { x: L + 2, y: T } : { x: sx, y: B };
-        setTimeout(() => { if (!flipped && alive) speak('Tap the sign to change the track!'); }, 1500);
+        // the board starts empty: pieces are dragged on from the bottom
+        setTimeout(() => { if (alive && placedCount === 0) speak('Drag a track onto the grass!'); }, 900);
       }
     }
 
@@ -156,6 +142,18 @@ export const tracks: Game = {
       // little grass tufts
       ctx.fillStyle = '#95cc7c';
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const c = centre(x, y); ctx.beginPath(); ctx.arc(c.x - S * 0.32, c.y - S * 0.32, 2.5, 0, 7); ctx.fill(); }
+      // soft squares show where pieces can go; the one under a dragged piece lights up
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+        if (at(x, y)) continue;
+        const lit = hover && hover.x === x && hover.y === y;
+        ctx.fillStyle = lit ? '#ffffffaa' : '#ffffff26'; roundRect(ctx, ox + x * S + 4, oy + y * S + 4, S - 8, S - 8, 12); ctx.fill();
+      }
+      for (let i = pops.length - 1; i >= 0; i--) {
+        const q = pops[i]; q.t += dt; if (q.t > 0.4) { pops.splice(i, 1); continue; }
+        const c = centre(q.x, q.y); ctx.strokeStyle = `rgba(255,255,255,${1 - q.t / 0.4})`; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(c.x, c.y, S * (0.4 + q.t * 1.2), 0, 7); ctx.stroke();
+      }
+      if (popCell) { ctx.strokeStyle = '#f7d046'; ctx.lineWidth = 5; roundRect(ctx, ox + popCell.x * S + 2, oy + popCell.y * S + 2, S - 4, S - 4, 12); ctx.stroke(); }
       // tracks: ties, then rails, then grass between rails
       const layers: [string, number, number[]][] = [['#8a5a3b', 0.44, [S * 0.07, S * 0.09]], ['#8d97a5', 0.3, []], ['#a7d78f', 0.18, []]];
       for (const [col, wid, dash] of layers) {
@@ -170,13 +168,6 @@ export const tracks: Game = {
         }
       }
       ctx.setLineDash([]); ctx.globalAlpha = 1;
-      // station by the siding
-      if (station) {
-        const c = centre(station.x, station.y);
-        ctx.fillStyle = '#c96d3a'; roundRect(ctx, c.x + S * 0.3, c.y - S * 0.42, S * 0.5, S * 0.5, 6); ctx.fill();
-        ctx.fillStyle = '#ef6461'; ctx.beginPath(); ctx.moveTo(c.x + S * 0.24, c.y - S * 0.38); ctx.lineTo(c.x + S * 0.55, c.y - S * 0.62); ctx.lineTo(c.x + S * 0.86, c.y - S * 0.38); ctx.fill();
-        ctx.fillStyle = '#cfeefc'; roundRect(ctx, c.x + S * 0.42, c.y - S * 0.3, S * 0.24, S * 0.18, 3); ctx.fill();
-      }
       // dead ends get a little red buffer so it is clear the track stops there
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
         const p = at(x, y); if (!p) continue;
@@ -279,15 +270,73 @@ export const tracks: Game = {
       ctx.restore();
     }
 
-    // palette
+    // palette: drag a piece (or a train) from here onto the grass
     const pal = el('div', 'tk-pal', stage);
-    const tools: Tool[] = ['straight', 'curve', 'switch', 'train', 'erase'];
+    const tools: Tool[] = ['straight', 'curve', 'switch', 'train'];
     tools.forEach((tl, i) => {
-      const b = el('button', 'tk-b' + (i === 0 ? ' sel' : ''), pal, ICON[tl]);
-      b.addEventListener('click', () => {
-        tool = tl; sfx.plink(i);
-        pal.querySelectorAll('.sel').forEach(n => n.classList.remove('sel')); b.classList.add('sel');
+      const b = el('button', 'tk-b', pal, ICON[tl]);
+      b.style.touchAction = 'none';
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault(); closePop(); sfx.plink(i);
+        const ghost = el('div', 'tk-ghost', document.body, ICON[tl]);
+        ghost.style.width = ghost.style.height = S * 1.1 + 'px';
+        const move = (ev: PointerEvent) => {
+          ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+          const c = cellAt(ev.clientX, ev.clientY); hover = c;
+        };
+        move(e); b.setPointerCapture(e.pointerId);
+        const drop = (ev: PointerEvent) => {
+          b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', drop); b.removeEventListener('pointercancel', drop);
+          ghost.remove(); hover = null;
+          const c = cellAt(ev.clientX, ev.clientY);
+          if (!c) return;
+          const k = c.y * COLS + c.x, cur = grid[k];
+          if (tl === 'train') {
+            if (cur && addTrain(c.x, c.y)) { sfx.toot(); burst(ev.clientX, ev.clientY, undefined, 8); } else sfx.nope();
+            return;
+          }
+          if (trains.some(tr => tr.x === c.x && tr.y === c.y)) { sfx.nope(); return; }
+          const br = bestRot(c.x, c.y, tl);
+          grid[k] = { kind: tl, rot: br.rot, m: br.m, state: 0 };
+          tone(PENTA[(placedCount++ % 5) + 2], 0.2, 'triangle', 0.22); buzz(10);
+          pops.push({ x: c.x, y: c.y, t: 0 });
+          if (tl === 'switch' && !flipped && !hintAt) { hintAt = c; setTimeout(() => { if (alive && !flipped) speak('Tap the sign to change the track!'); }, 600); }
+          if (placedCount === 4 && !trains.length) setTimeout(() => { if (alive && !trains.length) speak('Now drag a train onto the track!'); }, 800);
+          if (placedCount % 15 === 0) api.reward();
+        };
+        b.addEventListener('pointermove', move); b.addEventListener('pointerup', drop); b.addEventListener('pointercancel', drop);
       });
+    });
+    function cellAt(cx: number, cy: number) {
+      const r = cv.canvas.getBoundingClientRect();
+      const gx = Math.floor((cx - r.left - ox) / S), gy = Math.floor((cy - r.top - oy) / S);
+      return gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS ? null : { x: gx, y: gy };
+    }
+
+    // tap a placed piece: a little menu with turn and remove
+    const pop = el('div', 'tk-pop', stage);
+    pop.innerHTML = '<button class="tk-pb rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M19 12a7 7 0 1 1-2-5"/><path d="M20 3v5h-5"/></svg></button><button class="tk-pb del"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+    let popCell: { x: number; y: number } | null = null;
+    function openPop(c: { x: number; y: number }) {
+      popCell = c; const p = centre(c.x, c.y);
+      pop.style.left = p.x + 'px'; pop.style.top = (p.y - S * 0.95) + 'px'; pop.classList.add('on');
+      sfx.tap();
+    }
+    function closePop() { popCell = null; pop.classList.remove('on'); }
+    pop.querySelector('.rot')!.addEventListener('click', () => {
+      if (!popCell) return;
+      const q = at(popCell.x, popCell.y); if (!q) return;
+      if (q.kind === 'switch') { const k = ((q.rot + (q.m ? 4 : 0)) + 1) % 8; q.rot = k % 4; q.m = k >> 2; }
+      else q.rot = (q.rot + 1) % 4;
+      tone(PENTA[q.rot + 2], 0.15, 'triangle', 0.18);
+      pops.push({ x: popCell.x, y: popCell.y, t: 0 });
+      fixTrains();
+    });
+    pop.querySelector('.del')!.addEventListener('click', () => {
+      if (!popCell) return;
+      grid[popCell.y * COLS + popCell.x] = null; sfx.whoosh();
+      for (let k = trains.length - 1; k >= 0; k--) if (trains[k].x === popCell.x && trains[k].y === popCell.y) trains.splice(k, 1);
+      closePop();
     });
 
     cv.canvas.addEventListener('pointerdown', e => {
@@ -296,43 +345,17 @@ export const tracks: Game = {
       // tap a train: it toots and hurries
       for (const tr of trains) {
         const p = tr.trail[tr.trail.length - 1];
-        if (p && Math.hypot(px - p.x, py - p.y) < S * 0.45) { tr.boost = 2; sfx.toot(); return; }
+        if (p && Math.hypot(px - p.x, py - p.y) < S * 0.45) { tr.boost = 2; sfx.toot(); closePop(); return; }
       }
-      // a switch sign or a switch always flips, whatever tool is picked (except the eraser)
-      if (tool !== 'erase') for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      // tap a switch sign: the switch flips
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
         const q = at(x, y); if (!q || q.kind !== 'switch') continue;
         const sp = signPos(x, y, q);
-        if (Math.hypot(px - sp.x, py - sp.y) < S * 0.34) { flip(q); return; }
+        if (Math.hypot(px - sp.x, py - sp.y) < S * 0.34) { flip(q); closePop(); return; }
       }
-      const gx = Math.floor((px - ox) / S), gy = Math.floor((py - oy) / S);
-      if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) return;
-      const i = gy * COLS + gx, cur = grid[i];
-      const occupied = trains.some(tr => tr.x === gx && tr.y === gy);
-      if (tool === 'train') {
-        if (cur && addTrain(gx, gy)) { sfx.toot(); burst(e.clientX, e.clientY, undefined, 8); }
-        else if (cur && cur.kind === 'switch') flip(cur);
-        else sfx.nope();
-        return;
-      }
-      if (tool === 'erase') {
-        if (cur) {
-          grid[i] = null; sfx.whoosh();
-          for (let k = trains.length - 1; k >= 0; k--) if (trains[k].x === gx && trains[k].y === gy) trains.splice(k, 1);
-        }
-        return;
-      }
-      if (cur && cur.kind === 'switch') { flip(cur); return; }
-      if (cur && cur.kind === tool) {
-        if (occupied && cur.kind !== 'switch') { sfx.nope(); return; }
-        cur.rot = (cur.rot + 1) % 4; tone(PENTA[cur.rot + 2], 0.15, 'triangle', 0.18);
-        if (occupied) fixTrains();
-        return;
-      }
-      if (occupied) { sfx.nope(); return; }
-      const br = bestRot(gx, gy, tool);
-      grid[i] = { kind: tool, rot: br.rot, m: br.m, state: 0 };
-      tone(PENTA[(placedCount++ % 5) + 2], 0.2, 'triangle', 0.22);
-      if (placedCount % 15 === 0) api.reward();
+      const c = cellAt(e.clientX, e.clientY);
+      if (c && at(c.x, c.y) && !(popCell && popCell.x === c.x && popCell.y === c.y)) openPop(c);
+      else closePop();
     });
 
     // if a piece under a train turned, put the train back onto a valid path

@@ -17,16 +17,13 @@ import { sizes } from './games/sizes';
 import { sand } from './games/sand';
 import { tracks } from './games/tracks';
 import { parking } from './games/parking';
-import { construction } from './games/construction';
-import { rescue } from './games/rescue';
 import { kitchen } from './games/kitchen';
 import { hide } from './games/hide';
 import { tower } from './games/tower';
 import { rocket } from './games/rocket';
 import { machines } from './games/machines';
-import { puzzles } from './games/puzzles';
 
-const GAMES: Game[] = [racing, people, coloring, tracks, parking, construction, rocket, tower, rescue, kitchen, hide, sand, draw, machines, puzzles, bubbles, plane, colorSort, shapes, music, memory, pattern, sizes];
+const GAMES: Game[] = [racing, people, coloring, tracks, parking, rocket, tower, kitchen, hide, sand, draw, machines, bubbles, plane, colorSort, shapes, music, memory, pattern, sizes];
 
 // short names shown under each home tile
 const LABELS: Record<string, string> = {
@@ -152,7 +149,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 // No page scrolling or rubber-banding anywhere, except the few strips that are meant to scroll
 document.addEventListener('touchmove', e => {
-  if (!(e.target instanceof Element && e.target.closest('.guide-box, .sb-tray, .pb-opts, .pb-friends, .dr-bottom, .mz-plan'))) e.preventDefault();
+  if (!(e.target instanceof Element && e.target.closest('.guide-box, .sb-tray, .pb-opts, .pb-friends, .dr-bottom'))) e.preventDefault();
 }, { passive: false });
 
 // Android back gesture goes home instead of closing the app
