@@ -30,8 +30,22 @@ import { hide } from './games/hide';
 import { tower } from './games/tower';
 import { rocket } from './games/rocket';
 import { machines } from './games/machines';
+import { jigsaw } from './games/jigsaw';
+import { pipes } from './games/pipes';
+import { rings } from './games/rings';
+import { songs } from './games/songs';
+import { spiro } from './games/spiro';
+import { lights } from './games/lights';
+import { balloons } from './games/balloons';
+import { untangle } from './games/untangle';
+import { flood } from './games/flood';
+import { scales } from './games/scales';
+import { wipe } from './games/wipe';
+import { spot } from './games/spot';
+import { bowling } from './games/bowling';
+import { submarine } from './games/submarine';
 
-const GAMES: Game[] = [fling, racing, garage, tractor, marbles, fishing, dollhouse, garden, people, coloring, tracks, parking, rocket, tower, kitchen, hide, sand, draw, machines, bubbles, plane, colorSort, shapes, logic, music, memory, pattern, sizes];
+const GAMES: Game[] = [bowling, submarine, balloons, spot, scales, untangle, flood, wipe, jigsaw, pipes, rings, songs, spiro, lights, fling, racing, garage, tractor, marbles, fishing, dollhouse, garden, people, coloring, tracks, parking, rocket, tower, kitchen, hide, sand, draw, machines, bubbles, plane, colorSort, shapes, logic, music, memory, pattern, sizes];
 
 // short names shown under each home tile
 const LABELS: Record<string, string> = {
@@ -39,12 +53,16 @@ const LABELS: Record<string, string> = {
   tower: 'Tower', rescue: 'Rescue', kitchen: 'Kitchen', hide: 'Hide & seek', sand: 'Sand', draw: 'Painting', machines: 'Gears',
   puzzles: 'Puzzles', bubbles: 'Bubbles', plane: 'Plane', colors: 'Colors', shapes: 'Shapes', music: 'Music', memory: 'Memory',
   pattern: 'Patterns', sizes: 'Big & small',
+  balloons: 'Balloons', untangle: 'Untangle', flood: 'Paint flood', scales: 'Scales', wipe: 'Wipe', spot: 'Spot it', bowling: 'Bowling', submarine: 'Submarine',
+  jigsaw: 'Jigsaw', pipes: 'Pipes', rings: 'Rings', songs: 'Song maker', spiro: 'Spin art', lights: 'Lights',
 };
 
 const app = document.getElementById('app')!;
 el('div', '', document.body).id = 'fx';
 
 let cleanup: (() => void) | null = null;
+let fitHome: (() => void) | null = null;
+window.addEventListener('resize', () => { if (app.className === 'home') fitHome?.(); });
 
 const api: GameApi = {
   reward(x, y) {
@@ -130,10 +148,29 @@ function showHome() {
     sp.style.animationDelay = (i * 0.08) + 's';
   });
   const grid = el('div', 'home-grid', app);
+  // pick the number of columns that gives the biggest tiles while every game still fits on one screen
+  fitHome = () => {
+    const W = app.clientWidth - 32, narrow = app.clientWidth < 620;
+    title.style.marginTop = narrow ? 'calc(var(--safe-t) + 84px)' : '';
+    const H = app.clientHeight - title.offsetHeight - (narrow ? 146 : 76), n = GAMES.length;
+    let best = 4, size = 0;
+    for (let c = 3; c <= 12; c++) {
+      const rows = Math.ceil(n / c), gap = Math.min(W / c, H / rows) * 0.16;
+      const t = Math.min((W - gap * (c - 1)) / c, (H - gap * (rows - 1)) / rows);
+      if (t > size) { size = t; best = c; }
+    }
+    size = Math.min(size, 170);
+    const gap = size * 0.16;
+    grid.style.gridTemplateColumns = `repeat(${best}, ${size}px)`;
+    grid.style.gap = gap + 'px';
+    grid.style.width = 'auto'; grid.style.padding = '18px 0 0';
+    grid.style.setProperty('--t', size + 'px');
+  };
+  fitHome();
   GAMES.forEach((g, i) => {
     const t = el('button', 'tile', grid);
     t.style.setProperty('--c', g.color);
-    t.style.animationDelay = i * 40 + 'ms';
+    t.style.animationDelay = i * 25 + 'ms';
     el('span', 'tile-icon', t, g.icon);
     el('span', 'tile-name', t, LABELS[g.id] || g.name);
     t.addEventListener('click', () => {
